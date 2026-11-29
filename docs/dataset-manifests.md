@@ -37,6 +37,8 @@ The versioned `tietai.dataset/v1` JSON format contains:
   and record one seed before initializing the generator.
 - Archived module patches, target files, patient-selection files, optional
   downloaded data, and an explicitly configured genomics reference directory.
+- Archived external missingness rules, with the enabled flag and truth manifest
+  path recorded for [care-process scenarios](missingness.md).
 - Initial output files and append indexes, enabling replay of an append run.
 - Generation timestamp, patient counts, population-report checksum, dirty-data
   enablement and manifest path, and explicit status for pending truth and scorecard features.
@@ -44,8 +46,9 @@ The versioned `tietai.dataset/v1` JSON format contains:
   manifest itself is excluded from the inventory to avoid a circular hash.
 
 The population report remains `report/population.json`; it is not a clinical
-validation scorecard. [Dirty-data output](dirty-data.md) is opt-in; full clinical
-truth export and the scorecard remain separate pending features.
+validation scorecard. [Dirty-data output](dirty-data.md) and [missingness
+scenarios](missingness.md) are opt-in. Missingness exports removed-observation
+truth only; full clinical truth export and the scorecard remain pending features.
 
 Use a dedicated output directory. The archive retains **all pre-existing files**
 there, including files needed for append mode, and can materially increase storage

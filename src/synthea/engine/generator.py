@@ -227,6 +227,10 @@ class Generator:
         
         # Initialize exporter
         self._init_exporter()
+        self.missingness = None
+        if self.config.get_bool('generate.missingness.enabled', False):
+            from synthea.world.missingness import MissingnessModel
+            self.missingness = MissingnessModel(self.config, self.locale)
     
     def _apply_pack_calibration(self):
         """Overlay the locale pack's calibration.* defaults."""
@@ -424,6 +428,8 @@ class Generator:
         start_time = time_module.time()
         manifest = None
         try:
+            if self.exporter and self.exporter.run_output.missingness:
+                self.exporter.run_output.missingness.preflight()
             if self.config.get_bool('exporter.manifest.export', True):
                 from synthea.export.dataset_manifest import DatasetManifest
                 manifest = DatasetManifest(self)
@@ -691,6 +697,11 @@ class Generator:
         if person.death_date is not None:
             cutoff = min(cutoff, person.death_date)
         person.finalize_health_record(cutoff)
+
+        # Model documentation only after all disease simulation has finished,
+        # and before rendering notes or exporting any record-based format.
+        if getattr(self, 'missingness', None) is not None:
+            self.missingness.apply(person)
 
         # Notes are written against the finished record, so that "active at
         # the time of the visit" is resolved from what actually happened
