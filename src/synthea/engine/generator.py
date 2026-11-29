@@ -227,6 +227,10 @@ class Generator:
         
         # Initialize exporter
         self._init_exporter()
+        self.missingness = None
+        if self.config.get_bool('generate.missingness.enabled', False):
+            from synthea.world.missingness import MissingnessModel
+            self.missingness = MissingnessModel(self.config, self.locale)
     
     def _apply_pack_calibration(self):
         """Overlay the locale pack's calibration.* defaults."""
@@ -424,6 +428,8 @@ class Generator:
         start_time = time_module.time()
         manifest = None
         try:
+            if self.exporter and self.exporter.run_output.missingness:
+                self.exporter.run_output.missingness.preflight()
             if self.config.get_bool('exporter.manifest.export', True):
                 from synthea.export.dataset_manifest import DatasetManifest
                 manifest = DatasetManifest(self)
@@ -464,10 +470,12 @@ class Generator:
         seed is derived from ``(population seed, index)``, the population is
         identical to a sequential run with the same seed.
         """
+        from synthea.export import profiles
+        selected_profile = profiles.resolve(self.config, self.locale)
         with ProcessPoolExecutor(
             max_workers=self.options.threads,
             initializer=_init_worker,
-            initargs=(self.options, self.config),
+            initargs=(self.options, self.config, selected_profile),
         ) as executor:
             with tqdm(total=self.options.population_size) as pbar:
                 for delta in executor.map(
@@ -692,6 +700,11 @@ class Generator:
             cutoff = min(cutoff, person.death_date)
         person.finalize_health_record(cutoff)
 
+        # Model documentation only after all disease simulation has finished,
+        # and before rendering notes or exporting any record-based format.
+        if getattr(self, 'missingness', None) is not None:
+            self.missingness.apply(person)
+
         # Notes are written against the finished record, so that "active at
         # the time of the visit" is resolved from what actually happened
         # rather than guessed while the simulation is still running.
@@ -736,9 +749,19 @@ class Generator:
 _WORKER_GENERATOR: Optional[Generator] = None
 
 
-def _init_worker(options: GeneratorOptions, config: Config) -> None:
+def _init_worker(options: GeneratorOptions, config: Config, export_profile=None) -> None:
     """Build this worker process's Generator once."""
     global _WORKER_GENERATOR
+    if export_profile is not None:
+        # A directly registered profile is not discoverable in a spawned
+        # worker. Carry the parent's resolved definition into each process.
+        from synthea.export import profiles
+        known = {p.code.strip().lower(): p for p in profiles.available()}
+        code = export_profile.code.strip().lower()
+        if code not in known:
+            profiles.register(export_profile)
+        elif known[code] != export_profile:
+            raise ValueError(f'Export profile {code!r} differs between parent and worker')
     _WORKER_GENERATOR = Generator(options, config=config)
 
 

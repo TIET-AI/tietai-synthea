@@ -15,6 +15,30 @@ from synthea.helpers.config import Config
 from synthea.engine.module import Module
 
 
+class _ProfileCode(click.ParamType):
+    name = 'profile'
+
+    def convert(self, value, param, ctx):
+        from synthea.export import profiles
+
+        wanted = str(value).strip().lower()
+        known = [p.code.strip().lower() for p in profiles.available()]
+        if wanted not in known:
+            self.fail(f"Unknown export profile {value!r}. Available: {', '.join(known)}", param, ctx)
+        return wanted
+
+
+def list_available_profiles():
+    from synthea.export import profiles
+
+    installed = profiles.available()
+    click.echo(f'{len(installed)} export profile(s) installed:')
+    for profile in installed:
+        click.echo(f'  {profile.code:<16s} {profile.name}')
+    click.echo(f"Profiles are discovered through '{profiles.ENTRY_POINT_GROUP}'.")
+    click.echo('Select one with --profile or exporter.fhir.profile.')
+
+
 @click.command()
 @click.option('-p', '--population', type=int, default=1,
               help='Number of patients to generate')
@@ -55,9 +79,9 @@ from synthea.engine.module import Module
 @click.option('--locale', type=str, default=None,
               help='Locale pack to generate for (default: us)')
 @click.option('--profile', 'export_profile',
-              type=click.Choice(['us-core', 'ips', 'ehds', 'none']),
+              type=_ProfileCode(),
               default=None,
-              help="FHIR export profile (default: the locale pack's)")
+              help="FHIR export profile (default: the locale pack's); see --list-profiles")
 @click.option('--genomics', is_flag=True,
               help='Also write the synthetic genomics/oncology pack (GO-61) to '
                    '<output>/genomics-oncology-pack/')
@@ -68,6 +92,8 @@ from synthea.engine.module import Module
               help='Accept a changed curated variant table when regenerating the reference pack')
 @click.option('--list-locales', is_flag=True,
               help='List the installed locale packs')
+@click.option('--list-profiles', is_flag=True,
+              help='List the installed FHIR export profiles')
 @click.option('--no-report', is_flag=True, help='Disable the population report')
 @click.option('--targets', type=click.Path(exists=True, dir_okay=False),
               help='YAML population metric bounds; a missed target fails the run')
@@ -80,7 +106,7 @@ from synthea.engine.module import Module
 def main(population, seed, clinician_seed, gender, age, module, config, modules_dir,
          output_dir, reference_date, state, city, threads, log_level, only_dead,
          keep_patients, overflow, graphviz, locale, export_profile,
-         genomics, genomics_cohort, regenerate_reference, list_locales, list_modules, version,
+         genomics, genomics_cohort, regenerate_reference, list_locales, list_profiles, list_modules, version,
          location, no_report, targets, fhir_url):
     """
     Synthea Patient Generator
@@ -104,6 +130,10 @@ def main(population, seed, clinician_seed, gender, age, module, config, modules_
         click.echo(f"Synthea Python v{__version__}")
         sys.exit(0)
     
+    if list_profiles:
+        list_available_profiles()
+        return
+
     # Handle list locales flag
     if list_locales:
         list_available_locales()
@@ -494,9 +524,6 @@ def validate_command(output_dir, locale, rules_files, input_format, report, max_
         raise click.exceptions.Exit(1)
 
 
-if __name__ == '__main__':
-    cli()
-
 def list_available_locales():
     """Print the installed locale packs."""
     from synthea import locale as locale_registry
@@ -521,3 +548,7 @@ def list_available_locales():
         "Packs are discovered through the 'synthea.locales' entry point, "
         "so one can ship as a separate package.")
     click.echo("Select one with --locale or generate.locale.")
+
+
+if __name__ == '__main__':
+    cli()

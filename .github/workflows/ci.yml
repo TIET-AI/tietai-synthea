@@ -110,5 +110,16 @@ jobs:
           assert any(n.endswith(".ftl") for n in res), "clinical templates (.ftl) missing from wheel"
           assert "synthea/resources/validation/plausibility.yml" in names
           assert "synthea/resources/validation/rules.schema.json" in names
+          for name in ("missingness/rules.schema.json", "missingness/truth.schema.json",
+                       "missingness/us.yml", "locale/es/missingness.yml"):
+              assert "synthea/resources/" + name in names, name
           print(f"OK: {len(res)} resource files bundled in {whl}")
           PY
+
+      - name: Verify an independently installed locale/profile plugin
+        run: |
+          uv venv --python 3.12 .profile-smoke
+          uv pip install --python .profile-smoke/bin/python dist/*.whl
+          uv pip install --python .profile-smoke/bin/python --no-deps ./tests/fixtures/locale_test
+          cd "$(mktemp -d)"
+          "$GITHUB_WORKSPACE/.profile-smoke/bin/python" "$GITHUB_WORKSPACE/tools/check_profile_plugin.py"

@@ -17,6 +17,8 @@ known limitations of the current engine.
 - **Reproducible datasets**: per-run manifests, checksum-verified `synthea regenerate` and `synthea cite`; see [dataset manifests](docs/dataset-manifests.md)
 - **Dirty-data testing**: opt-in registration duplicates and structured errors, with EMPI ground-truth linkage; see [dirty data](docs/dirty-data.md)
 - **Clinical plausibility**: `synthea validate <output-dir>` checks chronology, references, medication indications and curated clinical rules; see [validation](docs/plausibility-validation.md) for coverage and severity policy.
+- **Care-process missingness**: optional MCAR/MAR/MNAR observation rules with separate original-value truth and reproducible rate reports; see [missingness scenarios](docs/missingness.md).
+- **Pluggable export profiles**: locale packages can ship `synthea.profiles` entry points; inspect them with `--list-profiles` and select with `--profile`. See [shipping a profile](docs/writing-a-locale-pack.md#shipping-an-export-profile).
 - **Real-World Data**: CDC growth charts, immunization schedules, cost and payer tables, stratified lookup tables (see [RESOURCES.md](RESOURCES.md) for exactly what ships)
 - **Demographics**: names, addresses, identifiers, growth from CDC charts, vital signs and background mortality
 - **Reproducible**: the same seed produces the same population, on one worker or many

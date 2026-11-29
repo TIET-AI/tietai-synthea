@@ -54,6 +54,81 @@ xx = "synthea_locale_xx:PACK"
 Then `synthea --list-locales` will show it, and `synthea --locale xx` will use
 it. The entry point may point at a `LocalePack` or at a callable returning one.
 
+## Shipping an export profile
+
+A pack can ship its own `ExportProfile` without a core change. For example,
+`my_locale/profile.py` can export:
+
+```python
+from synthea.export.profiles import ExportProfile
+
+PROFILE = ExportProfile(
+    code='example-core',
+    name='Example national core',
+    profiles={
+        'Patient': 'https://example.org/fhir/StructureDefinition/example-patient',
+        'Condition': 'https://example.org/fhir/StructureDefinition/example-condition',
+    },
+    us_extensions=False,
+    bundle_type='collection',
+)
+```
+
+These are illustrative URIs, not claims of conformance to a national guide.
+Use the guide's real canonical URIs only when the pack produces conformant data.
+Set `export_profile='example-core'` on your `LocalePack` and register both entry
+points in your distribution's `pyproject.toml`:
+
+```toml
+[project.entry-points."synthea.locales"]
+xx = "my_locale:PACK"
+
+[project.entry-points."synthea.profiles"]
+example-core = "my_locale.profile:PROFILE"
+```
+
+The profile entry point may also name a zero-argument factory returning an
+`ExportProfile`. Discovery is lazy on the first `get()` or `available()` call.
+Export the object/factory directly; it does not need to register itself during
+import. A factory may read a built-in profile with `get()` and create a variant
+with a **new code**.
+
+```sh
+synthea --list-profiles
+synthea -p 10 --locale xx
+synthea -p 10 --locale us --profile example-core
+```
+
+Selection remains: explicit `--profile`/`exporter.fhir.profile`, then the legacy
+`exporter.fhir.use_us_core_ig=false` opt-out, then the locale's `export_profile`,
+then US Core. Codes are case-insensitive. The CLI rejects unregistered codes.
+For compatibility, unknown codes in configuration or locale defaults still log
+a warning and fall back to US Core; a broken entry point is logged and skipped.
+Check `--list-profiles` when testing your package.
+
+Python callers can use `synthea.export.profiles.register(profile)`. Duplicate
+codes raise `ValueError`, including every built-in code and case variants. No
+plugin can replace a built-in through the registration API. Spawned workers
+receive the parent's resolved profile definition; a conflicting installed
+definition fails rather than silently changing the export. Custom profile
+classes must be importable in worker processes. Installing entry points is the
+recommended way to make a profile available to new CLI processes and replay.
+
+Profiles control `meta.profile`, the vital-sign profile, US-only extensions,
+Composition sections and bundle shape. Registration does **not** supply national
+identifiers, terminology mappings or additional required resources/extensions,
+and it does not validate conformance. Those remain the pack author's
+responsibility and should be checked against the relevant implementation guide.
+
+Dataset manifests record the selected definition, implementation fingerprint,
+entry point and supplying package version/dependencies. Regeneration rejects a
+changed or unavailable profile before publishing output. Directly registered
+profiles must be registered again in a new process before replay.
+
+The independently installable `tests/fixtures/locale_test` package is a working
+example. CI installs it beside the built wheel, verifies listing and selection,
+and replays a generated dataset across worker counts.
+
 ## Draws must come from the patient
 
 Every random choice must come from `person.random`, never from the `random`
@@ -156,6 +231,11 @@ table is better than none, and a missing translation leaves the original coding
 alone rather than dropping it.
 
 ### Data files
+
+Set `missingness_rules_file='missingness.yml'` to ship declared observation
+missingness scenarios. They load only with `generate.missingness.enabled=true`;
+scenario authors must record their assumptions and sources. See
+[missingness rules and truth](missingness.md) for selection, precedence and schema.
 
 An optional `validation_rules_file='validation/plausibility.yml'` points to
 additional rules under the pack's `resource_root`. These extend the built-in
