@@ -223,7 +223,14 @@ class DatasetManifest:
             "enabled_modules": list(g.module_list),
             "side_effects": {"fhir_server_push": bool(g.config.get("exporter.fhir.server_url"))},
             "features": {
-                "dirty_data": "not implemented",
+                "dirty_data": {
+                    "enabled": g.config.get_bool("exporter.dirty_data.enabled", False),
+                    "manifest": (
+                        "dirty/manifest.json"
+                        if g.config.get_bool("exporter.dirty_data.enabled", False)
+                        else None
+                    ),
+                },
                 "truth_export": "not implemented",
                 "scorecard": "not implemented",
             },

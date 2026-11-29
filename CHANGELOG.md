@@ -14,6 +14,19 @@ All notable changes to PySynthea are recorded here. The format follows
 
 ## [Unreleased]
 
+- Offline `synthea validate` (#49) checks FHIR bundles and Bulk NDJSON using
+  versioned, schema-validated YAML rules with locale extensions. JSON reports
+  include provenance, input hashes, severity totals and code coverage. CI requires
+  zero hard violations on 100 seeded patients; contextual clinical warnings are
+  reported separately.
+- Stop simulation work after death, honor scheduled death without core modules,
+  and reconcile care created beyond a death discovered between weekly steps.
+  Finalize encounters at death or the simulation cutoff. These corrections can
+  change seeded outputs, including encounter counts and resource references.
+- Opt-in dirty-data injection (#48) writes separate labelled FHIR collections,
+  exact-rate duplicate registrations, demographic/quantity/timestamp errors and
+  `linkage.csv` for EMPI scoring. Clean exports and simulation are unchanged.
+  Dirty output and its manifest reproduce across workers and dataset replay.
 - Reproducible dataset manifests (#74) record engine/module/locale hashes,
   runtime versions, resolved seeds, effective options, archived inputs and output
   checksums. `synthea regenerate` verifies every output byte before publishing to

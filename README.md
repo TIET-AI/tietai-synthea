@@ -15,6 +15,8 @@ known limitations of the current engine.
 - **Export Formats**: FHIR R4 bundles, bulk NDJSON, upstream-layout CSV and JSON (C-CDA remains unsupported)
 - **Companion files**: optional linked 12-lead WFDB ECGs and DICOM placeholder images; see [companion stubs](docs/companion-stubs.md)
 - **Reproducible datasets**: per-run manifests, checksum-verified `synthea regenerate` and `synthea cite`; see [dataset manifests](docs/dataset-manifests.md)
+- **Dirty-data testing**: opt-in registration duplicates and structured errors, with EMPI ground-truth linkage; see [dirty data](docs/dirty-data.md)
+- **Clinical plausibility**: `synthea validate <output-dir>` checks chronology, references, medication indications and curated clinical rules; see [validation](docs/plausibility-validation.md) for coverage and severity policy.
 - **Real-World Data**: CDC growth charts, immunization schedules, cost and payer tables, stratified lookup tables (see [RESOURCES.md](RESOURCES.md) for exactly what ships)
 - **Demographics**: names, addresses, identifiers, growth from CDC charts, vital signs and background mortality
 - **Reproducible**: the same seed produces the same population, on one worker or many

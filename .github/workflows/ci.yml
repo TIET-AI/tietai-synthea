@@ -10,6 +10,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  plausibility:
+    name: clinical plausibility (100 seeded patients)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Sync dependencies
+        run: uv sync --extra dev --python 3.12
+      - name: Generate the acceptance cohort
+        run: uv run --no-sync synthea -p 100 -s 49 -r 20200101 -a 0-100 --threads 2 -o validation-output > plausibility-generation.log 2>&1
+      - name: Require zero hard violations and 100 patients
+        run: uv run --no-sync synthea validate validation-output --require-patients 100 --report plausibility-report.json
+      - name: Preserve findings and generation log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clinical-plausibility
+          path: |
+            plausibility-report.json
+            plausibility-generation.log
+
   test:
     name: test (py${{ matrix.python-version }} · ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -85,5 +108,7 @@ jobs:
           res = [n for n in names if n.startswith("synthea/resources/")]
           assert len(res) > 100, f"resources missing from wheel: only {len(res)} entries"
           assert any(n.endswith(".ftl") for n in res), "clinical templates (.ftl) missing from wheel"
+          assert "synthea/resources/validation/plausibility.yml" in names
+          assert "synthea/resources/validation/rules.schema.json" in names
           print(f"OK: {len(res)} resource files bundled in {whl}")
           PY

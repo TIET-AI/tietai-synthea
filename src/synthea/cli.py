@@ -461,6 +461,39 @@ def cite_command(manifest, doi, register_doi):
         raise click.ClickException(str(error)) from error
 
 
+@cli.command('validate')
+@click.argument('output_dir', type=click.Path(exists=True, file_okay=False))
+@click.option('--locale', default=None, help='Locale pack (inferred from the dataset manifest when available).')
+@click.option('--rules', 'rules_files', multiple=True, type=click.Path(exists=True, dir_okay=False), help='Append YAML rules; duplicate IDs are rejected.')
+@click.option('--input-format', type=click.Choice(['auto', 'bundles', 'bulk']), default='auto')
+@click.option('--report', type=click.Path(), default=None, help='Write JSON outside the input directory; otherwise print JSON.')
+@click.option('--max-findings', type=click.IntRange(min=0), default=1000, show_default=True)
+@click.option('--require-patients', type=click.IntRange(min=1), default=None)
+@click.option('--fail-on-warning', is_flag=True, help='Also return a failure exit code for review warnings.')
+def validate_command(output_dir, locale, rules_files, input_format, report, max_findings, require_patients, fail_on_warning):
+    """Check exported FHIR records for data errors and clinical review findings."""
+    import json
+    from synthea.export.plausibility import validate_directory
+    root = Path(output_dir).resolve()
+    destination = Path(report).resolve() if report else None
+    if destination and (destination == root or root in destination.parents):
+        raise click.UsageError('Write the validation report outside the input dataset.')
+    try:
+        result = validate_directory(root, locale, rules_files, input_format, max_findings, require_patients)
+        payload = json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False) + '\n'
+        if destination:
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            with destination.open('w', encoding='utf-8', newline='\n') as stream:
+                stream.write(payload)
+            click.echo(f"{result['status']}: {result['patients']} patients; {result['errors']} errors; {result['warnings']} warnings. Report: {destination}")
+        else:
+            click.echo(payload, nl=False)
+    except (ValueError, OSError) as error:
+        raise click.ClickException(str(error)) from error
+    if result['errors'] or (fail_on_warning and result['warnings']):
+        raise click.exceptions.Exit(1)
+
+
 if __name__ == '__main__':
     cli()
 

@@ -649,6 +649,10 @@ class Generator:
         
         # Process each time step
         while current_time <= end_time and person.alive:
+            scheduled_death = person.attributes.get('death_time')
+            if scheduled_death is not None and current_time >= scheduled_death:
+                person.record.death(scheduled_death, person.attributes.get('cause_of_death'))
+                break
             # Process each module
             for module_name in self.module_list:
                 module = Module.get_module(module_name)
@@ -661,6 +665,14 @@ class Generator:
                             module_name, current_time,
                             exc_info=True,
                         )
+                # A module may record death within this step. Later modules
+                # must not create more care after that terminal event.
+                if not person.alive:
+                    break
+                scheduled_death = person.attributes.get('death_time')
+                if scheduled_death is not None and current_time >= scheduled_death:
+                    person.record.death(scheduled_death, person.attributes.get('cause_of_death'))
+                    break
             
             # Advance time
             current_time += time_step
@@ -672,7 +684,13 @@ class Generator:
                     break
         
         # Finalize record
-        person.finalize_health_record(current_time)
+        scheduled_death = person.attributes.get('death_time')
+        if person.alive and scheduled_death is not None and scheduled_death <= end_time:
+            person.record.death(scheduled_death, person.attributes.get('cause_of_death'))
+        cutoff = min(current_time, end_time)
+        if person.death_date is not None:
+            cutoff = min(cutoff, person.death_date)
+        person.finalize_health_record(cutoff)
 
         # Notes are written against the finished record, so that "active at
         # the time of the visit" is resolved from what actually happened
