@@ -14,6 +14,12 @@ All notable changes to PySynthea are recorded here. The format follows
 
 ## [Unreleased]
 
+- Opt-in care-process missingness (#61): locale-extensible MCAR, MAR and MNAR
+  scenarios remove observations after simulation and before notes/exports.
+  Original values, context and declared mechanisms are retained separately in
+  `truth/missingness/`, with per-rule rates and reproducible rule-file provenance.
+  US and Spain packs include the virtual-visit test scenario. Existing datasets
+  and CSV append mode are rejected for missingness runs to prevent stale values.
 - Offline `synthea validate` (#49) checks FHIR bundles and Bulk NDJSON using
   versioned, schema-validated YAML rules with locale extensions. JSON reports
   include provenance, input hashes, severity totals and code coverage. CI requires

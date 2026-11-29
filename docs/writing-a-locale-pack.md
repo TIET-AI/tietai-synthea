@@ -157,6 +157,11 @@ alone rather than dropping it.
 
 ### Data files
 
+Set `missingness_rules_file='missingness.yml'` to ship declared observation
+missingness scenarios. They load only with `generate.missingness.enabled=true`;
+scenario authors must record their assumptions and sources. See
+[missingness rules and truth](missingness.md) for selection, precedence and schema.
+
 An optional `validation_rules_file='validation/plausibility.yml'` points to
 additional rules under the pack's `resource_root`. These extend the built-in
 rules; IDs must be unique and existing rules cannot be silently overridden.

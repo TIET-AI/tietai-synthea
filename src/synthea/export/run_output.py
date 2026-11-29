@@ -44,6 +44,11 @@ class RunOutput:
         self.config, self.base_dir, self.locale = config, Path(base_dir), locale
         self.report = PopulationReport(config)
         self.bulk = config.get_bool("exporter.fhir.bulk_data", False)
+        self.missingness = None
+        if config.get_bool("generate.missingness.enabled", False):
+            from synthea.export.missingness import MissingnessWriter
+
+            self.missingness = MissingnessWriter(config, self.base_dir, locale)
         self.dirty = None
         if config.get_bool("exporter.dirty_data.enabled", False):
             from synthea.export.dirty_data import DirtyDataInjector
@@ -56,6 +61,7 @@ class RunOutput:
             self.csv = CSVExporter(config)
         self.enabled = (
             self.report.enabled or self.bulk or self.csv is not None or self.dirty is not None
+            or self.missingness is not None
         )
         self.stage = None
         self.previous_bulk = set()
@@ -94,6 +100,11 @@ class RunOutput:
             else:
                 self.begin()
         value = {}
+        if exported and self.missingness:
+            if not hasattr(person, "missingness_truth"):
+                raise ValueError("Missingness-enabled export requires a processed patient")
+            value["missingness_truth"] = person.missingness_truth
+            value["missingness_summary"] = person.missingness_summary
         if self.report.enabled:
             end = self.config.get("exporter.report.reference_date") or getattr(
                 person, "_simulation_end", None
@@ -168,6 +179,8 @@ class RunOutput:
                     self._write_bulk(connection)
                 if self.dirty:
                     self.dirty.write(self.stage)
+                if self.missingness:
+                    self.missingness.write(self.stage)
         finally:
             self.abort()
 

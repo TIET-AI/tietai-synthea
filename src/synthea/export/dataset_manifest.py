@@ -19,7 +19,7 @@ from packaging.utils import canonicalize_name
 
 SCHEMA = "tietai.dataset/v1"
 ARCHIVE = ".synthea-inputs"
-FILE_INPUTS = {"generate.module_patches", "exporter.report.targets"}
+FILE_INPUTS = {"generate.module_patches", "exporter.report.targets", "generate.missingness.rules"}
 DIR_INPUTS = {"exporter.genomics.reference_dir"}
 TRANSIENT = {"exporter.baseDirectory", "exporter.run_stage", "exporter.fhir.server_url"}
 SECRET = re.compile(r"password|passwd|secret|token|api[_-]?key|credential", re.I)
@@ -231,7 +231,14 @@ class DatasetManifest:
                         else None
                     ),
                 },
-                "truth_export": "not implemented",
+                "missingness": {
+                    "enabled": g.config.get_bool("generate.missingness.enabled", False),
+                    "manifest": ("truth/missingness/manifest.json"
+                                 if g.config.get_bool("generate.missingness.enabled", False) else None),
+                },
+                "truth_export": ("missingness only; full latent truth export not implemented"
+                                 if g.config.get_bool("generate.missingness.enabled", False)
+                                 else "not implemented"),
                 "scorecard": "not implemented",
             },
         }

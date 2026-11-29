@@ -150,6 +150,8 @@ class Exporter:
 
     def begin_run(self):
         """Called once by the parent process before generation starts."""
+        if self.run_output.missingness:
+            self.run_output.missingness.preflight()
         self.run_output.begin()
         for exporter in self.patient_exporters:
             begin = getattr(exporter, 'begin', None)
