@@ -245,7 +245,7 @@ class JSONExporter(PatientExporter):
         
         # Write JSON file
         with open(filepath, 'w', encoding='utf-8') as f:
-            json.dump(patient_data, f, indent=2, default=str)
+            json.dump(patient_data, f, indent=2, default=str, sort_keys=True)
         
         return str(filepath)
 
