@@ -334,7 +334,9 @@ class CompanionExporter:
         )
         ds.SeriesNumber, ds.InstanceNumber = series_number, instance_number
         modality = series.get("modality")
-        ds.Modality = getattr(modality, "code", None) or "OT"
+        ds.Modality = (
+            modality.get("code") if isinstance(modality, dict) else getattr(modality, "code", None)
+        ) or "OT"
         ds.SeriesDescription = "Synthetic Secondary Capture placeholder"
         ds.Manufacturer, ds.ConversionType = "TietAI", "WSD"
         ds.ImageType = ["DERIVED", "SECONDARY"]
