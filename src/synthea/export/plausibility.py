@@ -28,7 +28,7 @@ def load_rules(locale, extra=()):
         paths.append(path)
     paths.extend(Path(path) for path in extra)
     schema = json.loads(resource_path("validation/rules.schema.json").read_text(encoding="utf-8"))
-    rules, sources, seen = [], [], set()
+    rules, sources, seen = [], [], {"input-integrity", "dirty-data-label"}
     for path in paths:
         try:
             raw = path.read_bytes()
@@ -134,6 +134,7 @@ class Validator:
         )
         self.checked = Counter()
         self.skipped = Counter()
+        self.rule_findings = Counter()
         self.coverage = {kind: Counter() for kind in ("sex_code", "age_code", "quantity")}
         self.uncovered = {kind: Counter() for kind in self.coverage}
         self.dirty = False
@@ -141,7 +142,7 @@ class Validator:
     def issue(self, rule, file, resource, message, path="", severity=None):
         severity = severity or rule["severity"]
         self.counts[severity] += 1
-        self.counts[rule["id"]] += 1
+        self.rule_findings[rule["id"]] += 1
         if len(self.findings[severity]) < self.max_findings:
             self.findings[severity].append(
                 {
@@ -573,7 +574,7 @@ def validate_directory(
                 **r,
                 "checked": validator.checked[r["id"]],
                 "skipped": validator.skipped[r["id"]],
-                "findings": validator.counts[r["id"]],
+                "findings": validator.rule_findings[r["id"]],
             }
             for r in rules
         ],
