@@ -105,6 +105,12 @@ class Exporter:
         """Initialise the enabled exporters, refusing the ones that do not exist."""
         self._reject_unimplemented()
 
+        self.companions = None
+        if (self.config.get_bool('exporter.companions.ecg', False)
+                or self.config.get_bool('exporter.companions.dicom', False)):
+            from synthea.export.companions import CompanionExporter
+            self.companions = CompanionExporter(self.config, self.base_dir)
+
         if self.config.get_bool('exporter.fhir.export', True):
             from synthea.export.fhir import FHIRExporter
             self.patient_exporters.append(
@@ -157,6 +163,10 @@ class Exporter:
         exporter, so a new exporter cannot forget it.
         """
         exported = not (self.only_living and not getattr(person, 'alive', True))
+        # Write and validate attachments before publishing references to them.
+        # Companion errors are fatal, including when ordinary FHIR is disabled.
+        if exported and self.companions is not None:
+            self.companions.export(person)
         self.run_output.add(person, exported=exported)
         if not exported:
             return

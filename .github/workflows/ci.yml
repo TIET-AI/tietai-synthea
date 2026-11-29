@@ -32,7 +32,7 @@ jobs:
           enable-cache: true
 
       - name: Sync dependencies (locked)
-        run: uv sync --extra dev --python ${{ matrix.python-version }}
+        run: uv sync --extra dev --extra companions --python ${{ matrix.python-version }}
 
       - name: Run test suite
         run: uv run --no-sync pytest -q
