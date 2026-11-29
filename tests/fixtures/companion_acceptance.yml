@@ -1,0 +1,37 @@
+# Test-only path through existing module states. This deliberately forces
+# procedures for file-format/linkage acceptance, not disease calibration.
+patches:
+  - module: myocardial_infarction
+    state: Initial
+    replace: {type: Initial, direct_transition: Emergency_Encounter}
+  - module: myocardial_infarction
+    state: Emergency_Encounter
+    replace: {type: Encounter, encounter_class: ambulatory, direct_transition: Cardiac_Assessment}
+  - module: myocardial_infarction
+    state: Cardiac_Assessment
+    replace:
+      type: VitalSign
+      vital_sign: Heart Rate
+      unit: /min
+      exact: {quantity: 90}
+      direct_transition: ECG
+  - module: myocardial_infarction
+    state: ECG
+    replace:
+      type: Procedure
+      codes: [{system: SNOMED-CT, code: '268400002', display: 12 lead electrocardiogram}]
+      direct_transition: Chest_XRay
+  - module: myocardial_infarction
+    state: Chest_XRay
+    replace:
+      type: ImagingStudy
+      procedure_code: [{system: SNOMED-CT, code: '168537006', display: Chest X-ray}]
+      series:
+        - modality: {system: DICOM-DCM, code: DX, display: Digital radiography}
+          instances:
+            - title: Synthetic projection
+              sop_class: {system: DICOM-SOP, code: 1.2.840.10008.5.1.4.1.1.1.1, display: DX image}
+      direct_transition: End_Encounter
+  - module: myocardial_infarction
+    state: End_Encounter
+    replace: {type: EncounterEnd, direct_transition: Terminal}

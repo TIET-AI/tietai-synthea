@@ -656,6 +656,10 @@ class FHIRExporter(PatientExporter):
         self._add_care_team(bundle, person)
         self._add_financial(bundle, person)
         self._add_notes(bundle, person)
+        if (self.config.get_bool('exporter.companions.ecg', False)
+                or self.config.get_bool('exporter.companions.dicom', False)):
+            from synthea.export.companions import fhir_entries
+            bundle['entry'].extend(fhir_entries(self, person))
         bundle['entry'].append(self.create_provenance_entry(bundle, person))
 
         if self.profile.composition:
@@ -1048,10 +1052,15 @@ class FHIRExporter(PatientExporter):
                     "uid": instance.get('uid'),
                     "number": position,
                     "title": instance.get('title'),
-                    "sopClass": coding(instance.get('sop_class')),
+                    "sopClass": (
+                        {"system": "urn:ietf:rfc:3986", "code": "urn:oid:1.2.840.10008.5.1.4.1.1.7"}
+                        if self.config.get_bool('exporter.companions.dicom', False)
+                        else coding(instance.get('sop_class'))
+                    ),
                 }
                 for position, instance in enumerate(instances, start=1)
-                if instance.get('sop_class') is not None
+                if (instance.get('sop_class') is not None
+                    or self.config.get_bool('exporter.companions.dicom', False))
             ]
             series.append(entry_series)
 
@@ -1077,6 +1086,14 @@ class FHIRExporter(PatientExporter):
 
         if study.procedure_code is not None:
             resource["procedureCode"] = [{"coding": [coding(study.procedure_code)]}]
+
+        if self.config.get_bool('exporter.companions.dicom', False):
+            from synthea.export.companions import link
+            resource['extension'] = [
+                link(person, 'dicom', instance['uid'])
+                for definition in study.series
+                for instance in definition.get('instances', [])
+            ]
 
         return self._entry("ImagingStudy", study.id, resource)
 
@@ -1106,6 +1123,11 @@ class FHIRExporter(PatientExporter):
                     "text": procedure.reason
                 }
             ]
+
+        if self.config.get_bool('exporter.companions.ecg', False):
+            from synthea.export.companions import is_ecg, link
+            if is_ecg(procedure):
+                procedure_resource['extension'] = [link(person, 'ecg', procedure.id)]
         
         return self._entry("Procedure", procedure.id, procedure_resource)
     

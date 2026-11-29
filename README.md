@@ -13,6 +13,7 @@ known limitations of the current engine.
 - **99 top-level disease modules** (256 JSON files including submodules): diabetes, heart disease, COVID-19, cancer, and more
 - **Modular Disease Framework**: JSON-based state machines for conditions
 - **Export Formats**: FHIR R4 bundles, bulk NDJSON, upstream-layout CSV and JSON (C-CDA remains unsupported)
+- **Companion files**: optional linked 12-lead WFDB ECGs and DICOM placeholder images; see [companion stubs](docs/companion-stubs.md)
 - **Real-World Data**: CDC growth charts, immunization schedules, cost and payer tables, stratified lookup tables (see [RESOURCES.md](RESOURCES.md) for exactly what ships)
 - **Demographics**: names, addresses, identifiers, growth from CDC charts, vital signs and background mortality
 - **Reproducible**: the same seed produces the same population, on one worker or many
