@@ -318,6 +318,9 @@ class LocalePack:
     missingness_rules_file: Optional[str] = None
     """Optional declared observation-missingness scenarios, relative to the pack root."""
 
+    targets_file: Optional[str] = None
+    """Versioned population references, relative to the pack root; reported by default."""
+
     def identifier_for(self, person: 'Person', scheme: IdentifierScheme
                        ) -> Optional[str]:
         """The value of one identifier for this person, or None if they lack it.
