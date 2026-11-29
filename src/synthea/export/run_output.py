@@ -44,12 +44,19 @@ class RunOutput:
         self.config, self.base_dir, self.locale = config, Path(base_dir), locale
         self.report = PopulationReport(config)
         self.bulk = config.get_bool("exporter.fhir.bulk_data", False)
+        self.dirty = None
+        if config.get_bool("exporter.dirty_data.enabled", False):
+            from synthea.export.dirty_data import DirtyDataInjector
+
+            self.dirty = DirtyDataInjector(config, base_dir, locale)
         self.csv = None
         if config.get_bool("exporter.csv.export", False):
             from synthea.export.csv_exporter import CSVExporter
 
             self.csv = CSVExporter(config)
-        self.enabled = self.report.enabled or self.bulk or self.csv is not None
+        self.enabled = (
+            self.report.enabled or self.bulk or self.csv is not None or self.dirty is not None
+        )
         self.stage = None
         self.previous_bulk = set()
 
@@ -59,6 +66,8 @@ class RunOutput:
         self.report = PopulationReport(self.config)
         self.stage = Path(tempfile.mkdtemp(prefix=".synthea-run-", dir=self.base_dir))
         self.config.set("exporter.run_stage", str(self.stage))
+        if self.dirty:
+            self.dirty.begin()
         # An old success marker must not survive a failed subsequent run.
         if self.bulk:
             manifest = self.base_dir / "fhir" / "bulk" / "manifest.json"
@@ -94,10 +103,12 @@ class RunOutput:
 
                 end = _record_end(person)
             value["summary"] = patient_summary(person, end)
-        if exported and (self.bulk or self.csv):
+        if exported and (self.bulk or self.csv or self.dirty):
             from synthea.export.fhir import FHIRExporter
 
             bundle = FHIRExporter(self.config, self.base_dir, self.locale).create_bundle(person)
+            if self.dirty:
+                value["dirty_bundle"] = bundle
             if self.bulk:
                 value["resources"] = bulk_resources(bundle)
             if self.csv:
@@ -155,6 +166,8 @@ class RunOutput:
                     self.report.write(self.base_dir, stats, modules)
                 if self.bulk:
                     self._write_bulk(connection)
+                if self.dirty:
+                    self.dirty.write(self.stage)
         finally:
             self.abort()
 

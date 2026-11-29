@@ -38,14 +38,14 @@ The versioned `tietai.dataset/v1` JSON format contains:
 - Archived module patches, target files, patient-selection files, optional
   downloaded data, and an explicitly configured genomics reference directory.
 - Initial output files and append indexes, enabling replay of an append run.
-- Generation timestamp, patient counts, population-report checksum, and explicit
-  status for dirty-data, truth and scorecard features that are not implemented yet.
+- Generation timestamp, patient counts, population-report checksum, dirty-data
+  enablement and manifest path, and explicit status for pending truth and scorecard features.
 - Per-file SHA-256/size and a `dataset_id` computed from that inventory. The root
   manifest itself is excluded from the inventory to avoid a circular hash.
 
 The population report remains `report/population.json`; it is not a clinical
-validation scorecard. This change does not implement the pending dirty-data,
-truth-export or scorecard issues.
+validation scorecard. [Dirty-data output](dirty-data.md) is opt-in; full clinical
+truth export and the scorecard remain separate pending features.
 
 Use a dedicated output directory. The archive retains **all pre-existing files**
 there, including files needed for append mode, and can materially increase storage
