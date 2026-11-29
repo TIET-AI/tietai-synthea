@@ -121,6 +121,9 @@ class Module:
             
             # Run the state
             completed = state.run(person, now)
+            if not person.alive:
+                person.attributes[current_state_key] = None
+                return True
             if not completed and now < time and isinstance(state, DelayState):
                 # A Delay entered at the rewound time may already be over by
                 # the real one. Only a Delay: running any other waiting state
