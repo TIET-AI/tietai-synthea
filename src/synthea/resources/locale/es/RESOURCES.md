@@ -1,5 +1,10 @@
 # Spain (`es`) locale pack: data provenance
 
+Addition, 30 November 2026: `targets.yml` contains EESE 2020 aggregate health
+references. Sources, licence, extraction and measurement limitations are in
+[population target provenance](../../targets/RESOURCES.md). The older fetch
+date below describes the original pack files.
+
 Every file in this directory is listed here with where it came from, its
 reference date, its licence and how it was transformed. All data was fetched
 on **2026-10-18**. Nothing was typed in by hand except the files marked

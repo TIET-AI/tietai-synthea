@@ -184,6 +184,7 @@ ETHNICITY_CATEGORIES = ('hispanic', 'non_hispanic')
 
 
 PACK = LocalePack(
+    targets_file='targets/us.yml',
     missingness_rules_file='missingness/us.yml',
     code='us',
     name='United States',

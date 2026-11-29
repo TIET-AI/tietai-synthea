@@ -41,8 +41,11 @@ def bulk_resources(bundle):
 
 class RunOutput:
     def __init__(self, config, base_dir, locale=None):
+        if locale is None:
+            from synthea import locale as registry
+            locale = registry.get(config.get("generate.locale") or "us")
         self.config, self.base_dir, self.locale = config, Path(base_dir), locale
-        self.report = PopulationReport(config)
+        self.report = PopulationReport(config, locale)
         self.bulk = config.get_bool("exporter.fhir.bulk_data", False)
         self.missingness = None
         if config.get_bool("generate.missingness.enabled", False):
@@ -69,7 +72,7 @@ class RunOutput:
     def begin(self):
         if not self.enabled:
             return
-        self.report = PopulationReport(self.config)
+        self.report = PopulationReport(self.config, self.locale)
         self.stage = Path(tempfile.mkdtemp(prefix=".synthea-run-", dir=self.base_dir))
         self.config.set("exporter.run_stage", str(self.stage))
         if self.dirty:
@@ -114,6 +117,8 @@ class RunOutput:
 
                 end = _record_end(person)
             value["summary"] = patient_summary(person, end)
+            if self.report.reference:
+                value["summary"]["target_samples"] = self.report.reference.sample(person, end)
         if exported and (self.bulk or self.csv or self.dirty):
             from synthea.export.fhir import FHIRExporter
 

@@ -367,6 +367,7 @@ CALIBRATION = {
 
 
 PACK = LocalePack(
+    targets_file='targets.yml',
     missingness_rules_file='missingness.yml',
     code='es',
     name='Spain',
