@@ -312,6 +312,9 @@ class LocalePack:
 
     # ------------------------------------------------------------------
 
+    validation_rules_file: Optional[str] = None
+    """Optional YAML rules extending the bundled plausibility checks, relative to the pack's resource root."""
+
     def identifier_for(self, person: 'Person', scheme: IdentifierScheme
                        ) -> Optional[str]:
         """The value of one identifier for this person, or None if they lack it.
