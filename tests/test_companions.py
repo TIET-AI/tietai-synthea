@@ -12,7 +12,7 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 
-from synthea.export.companions import CompanionExporter, CompanionExportError, Settings, ecg_context
+from synthea.export.companions import CompanionExportError, Settings, ecg_context
 from synthea.export.exporter import Exporter
 from synthea.export.fhir import FHIRExporter
 from synthea.export.validation import validate_bundle
@@ -298,6 +298,30 @@ def test_invalid_dicom_uid_cannot_escape_output_directory(tmp_path, readers):
     p = person()
     p.record.imaging_studies[0].series[0]["instances"][0]["uid"] = "../../escape"
     with pytest.raises(CompanionExportError, match="valid Study"):
+        export(tmp_path, p)
+    assert not list(tmp_path.rglob("*.dcm"))
+
+
+def test_dictionary_modality_matches_the_fhir_series(tmp_path, readers):
+    pydicom, _ = readers
+    p = person()
+    p.record.imaging_studies[0].series[0]["modality"] = {"system": "DICOM-DCM", "code": "DX"}
+    _, bundle = export(tmp_path, p)
+    study = next(
+        e["resource"] for e in bundle["entry"] if e["resource"]["resourceType"] == "ImagingStudy"
+    )
+    assert (
+        pydicom.dcmread(next(tmp_path.rglob("*.dcm"))).Modality
+        == study["series"][0]["modality"]["code"]
+        == "DX"
+    )
+
+
+def test_duplicate_instance_uid_fails_without_publishing_files(tmp_path, readers):
+    p = person()
+    instances = p.record.imaging_studies[0].series[0]["instances"]
+    instances[1]["uid"] = instances[0]["uid"]
+    with pytest.raises(CompanionExportError, match="Duplicate companion SOP"):
         export(tmp_path, p)
     assert not list(tmp_path.rglob("*.dcm"))
 

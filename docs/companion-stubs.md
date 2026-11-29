@@ -24,6 +24,10 @@ requires its optional dependency (`wfdb` or `pydicom`); missing dependencies
 produce an installation message before generation. The extra supports Python
 3.9 using pydicom 2.4, and newer Python versions using pydicom 3.
 
+For library use, run `Generator` or the `Exporter` orchestrator to write both
+the files and their references. `FHIRExporter.create_bundle` constructs bundle
+metadata only; it does not materialize companion files.
+
 Enabling companions does not create extra clinical procedures. A population
 without ECG procedures has no ECG files; a population without imaging has no
 DICOM files. `exporter.only_living` applies to companion files too.
