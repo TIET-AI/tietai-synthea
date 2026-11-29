@@ -204,6 +204,64 @@ _PROFILES = {
 }
 
 DEFAULT_PROFILE = 'us-core'
+ENTRY_POINT_GROUP = 'synthea.profiles'
+_discovered = False
+_origins: Dict[str, dict] = {}
+
+
+def register(profile: ExportProfile) -> ExportProfile:
+    """Register a profile without replacing any existing code, including built-ins.
+
+    Entry points should expose an instance or factory; they need not call this
+    themselves. Codes are looked up case-insensitively, as with built-ins.
+    """
+    if not isinstance(profile, ExportProfile):
+        raise TypeError('An export profile must be an ExportProfile instance')
+    if not isinstance(profile.code, str) or not profile.code.strip():
+        raise ValueError('An export profile requires a nonempty code')
+    code = profile.code.strip().lower()
+    if code in _PROFILES:
+        raise ValueError(f'Export profile {code!r} is already registered')
+    _PROFILES[code] = profile
+    return profile
+
+
+def _discover() -> None:
+    """Lazily discover installed profiles, keeping broken plugins isolated."""
+    global _discovered
+    if _discovered:
+        return
+    # Factories may ask for built-in profiles while constructing their own.
+    _discovered = True
+    from importlib.metadata import entry_points
+
+    try:
+        points = entry_points(group=ENTRY_POINT_GROUP)
+    except TypeError:  # Python 3.9's importlib.metadata
+        points = entry_points().get(ENTRY_POINT_GROUP, [])
+    for point in sorted(points, key=lambda p: (p.name, p.value)):
+        try:
+            loaded = point.load()
+            profile = loaded() if callable(loaded) else loaded
+            distribution = getattr(point, 'dist', None)
+            provenance = {
+                'name': point.name,
+                'value': point.value,
+                'distribution': distribution.metadata['Name'] if distribution else None,
+                'version': distribution.version if distribution else None,
+            }
+            register(profile)
+        except Exception as error:
+            logger.warning('Could not load export profile %r: %s', point.name, error)
+            continue
+        _origins[profile.code.strip().lower()] = provenance
+
+
+def origin(code: str) -> Optional[dict]:
+    """Entry-point provenance for dataset manifests; None for direct registration."""
+    _discover()
+    value = _origins.get(code.strip().lower())
+    return dict(value) if value is not None else None
 
 
 def get(code: Optional[str] = None) -> ExportProfile:
@@ -214,6 +272,7 @@ def get(code: Optional[str] = None) -> ExportProfile:
     the bundle is still valid FHIR either way. That is the opposite of the
     locale decision, where the wrong answer is silently plausible data.
     """
+    _discover()
     if not code:
         return _PROFILES[DEFAULT_PROFILE]
 
@@ -230,6 +289,8 @@ def get(code: Optional[str] = None) -> ExportProfile:
 
 
 def available() -> List[ExportProfile]:
+    """All installed profiles, sorted by their case-insensitive registry code."""
+    _discover()
     return [_PROFILES[code] for code in sorted(_PROFILES)]
 
 

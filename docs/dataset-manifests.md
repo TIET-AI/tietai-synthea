@@ -28,6 +28,10 @@ manifest bytes will therefore differ even when their output checksums agree.
 
 The versioned `tietai.dataset/v1` JSON format contains:
 
+- The resolved export-profile definition, implementation source fingerprint,
+  discovery entry point and supplying package versions, including dependencies
+  in the recorded environment. A changed or missing profile prevents replay.
+
 - Engine version and hashes of its Python source, bundled resources and modules.
 - Locale definition, behavior source hashes, package versions and resource hashes.
 - Python version and active dependency versions, including companion dependencies

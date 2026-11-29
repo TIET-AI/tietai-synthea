@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "synthea-test-locale"
+version = "0.1.0"
+description = "Test-only locale/profile plugin; no national conformance claim"
+requires-python = ">=3.9"
+dependencies = ["tietai-synthea>=1.6.0"]
+
+[project.entry-points."synthea.locales"]
+test = "locale_test:PACK"
+
+[project.entry-points."synthea.profiles"]
+test-core = "locale_test.profile:PROFILE"
+
+[tool.setuptools]
+packages = ["locale_test"]
+
+[tool.setuptools.package-dir]
+locale_test = "."

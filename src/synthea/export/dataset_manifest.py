@@ -90,7 +90,7 @@ def distribution_map():
     return result
 
 
-def fingerprints(pack):
+def fingerprints(pack, config):
     import synthea
     from synthea.helpers.resources import resources_root
 
@@ -101,7 +101,7 @@ def fingerprints(pack):
     behavior_modules = set()
 
     def normalize(value):
-        if dataclasses.is_dataclass(value):
+        if dataclasses.is_dataclass(value) and not isinstance(value, type):
             return {
                 f.name: normalize(getattr(value, f.name))
                 for f in dataclasses.fields(value)
@@ -133,11 +133,32 @@ def fingerprints(pack):
     for module in behavior_modules:
         for name in packages.get(module, []):
             locale["package_versions"][name] = metadata.version(name)
+    from synthea.export import profiles
+
+    selected = profiles.resolve(config, pack)
+    origin = profiles.origin(selected.code)
+    profile_versions = {}
+    profile_modules = {type(selected).__module__.split(".")[0]}
+    if origin:
+        # Python 3.9 entry points have no distribution attribute. Map their
+        # import package as well, including profiles using the base class.
+        profile_modules.add(origin["value"].split(":")[0].strip().split(".")[0])
+    for module in profile_modules:
+        for name in packages.get(module, []):
+            profile_versions[name] = metadata.version(name)
+    if origin and origin["distribution"]:
+        profile_versions[origin["distribution"]] = metadata.version(origin["distribution"])
     return {
         "engine": {"version": synthea.__version__, "source_files": code},
         "resources": resources,
         "modules": {k: v for k, v in resources.items() if k.startswith("modules/")},
         "locale": locale,
+        "export_profile": {
+            "definition": normalize(selected),
+            "implementation": normalize(type(selected)),
+            "entry_point": origin,
+            "package_versions": profile_versions,
+        },
     }
 
 
@@ -208,12 +229,15 @@ class DatasetManifest:
         initial = inventory(self.root, exclude_manifest=True)
         # A previous success marker must not survive a failed replacement run.
         (self.root / "manifest.json").unlink(missing_ok=True)
-        provenance = fingerprints(g.locale)
+        provenance = fingerprints(g.locale, g.config)
         self.document = {
             "schema": SCHEMA,
             "generated_at": datetime.now(timezone.utc).isoformat(),
             **provenance,
-            "environment": environment(g.config, provenance["locale"]["package_versions"]),
+            "environment": environment(g.config, {
+                **provenance["locale"]["package_versions"],
+                **provenance["export_profile"]["package_versions"],
+            }),
             "inputs": {},
             "initial_files": {},
             "cached_inputs": {},
@@ -350,22 +374,25 @@ def regenerate(manifest_path, output_dir, threads=None):
     if target.exists() or target.is_symlink():
         raise ManifestError("Regeneration output directory must not already exist")
     pack = locales.get(document["locale"]["code"])
-    current = fingerprints(pack)
+    config = Config()
+    config.settings = dict(document["configuration"])
+    config.explicit_keys = set(config.settings)
+    current = fingerprints(pack, config)
     if current["engine"]["version"] != document["engine"].get("version"):
         raise ManifestError(
             f"Cannot regenerate: engine version {document['engine'].get('version')} required; current version is {current['engine']['version']}"
         )
-    for key in ("engine", "resources", "modules", "locale"):
+    for key in ("engine", "resources", "modules", "locale", "export_profile"):
         if current[key] != document[key]:
             raise ManifestError(
                 f"Cannot regenerate: {key} version or content differs from the manifest"
             )
-    config = Config()
-    config.settings = dict(document["configuration"])
-    config.explicit_keys = set(config.settings)
     config.set("exporter.fhir.server_url", "")
     config.set("exporter.manifest.export", False)
-    if environment(config, current["locale"]["package_versions"]) != document["environment"]:
+    if environment(config, {
+        **current["locale"]["package_versions"],
+        **current["export_profile"]["package_versions"],
+    }) != document["environment"]:
         raise ManifestError(
             "Cannot regenerate: Python or dependency versions differ from the manifest"
         )
