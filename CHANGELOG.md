@@ -15,6 +15,13 @@ All notable changes to PySynthea are recorded here. The format follows
 
 ## [Unreleased]
 
+- Optional ECG/WFDB and DICOM Secondary Capture companion stubs (#50), linked
+  to their patient, procedure/ImagingStudy and encounter in FHIR. ECGs use
+  historical heart rate and active atrial fibrillation at procedure time.
+  Install the `companions` extra and enable `exporter.companions.ecg` and/or
+  `exporter.companions.dicom`. Files and FHIR references are deterministic
+  across workers. Companion generation errors fail the run.
+
 ## [1.6.0] - 2026-11-28
 
 - Close the aggregate export database before removing staging files, including
