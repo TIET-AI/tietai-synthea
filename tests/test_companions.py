@@ -419,6 +419,12 @@ def test_cli_generates_companions_identically_with_workers(tmp_path, readers):
             record = wfdb.rdrecord(str(path.with_suffix("")))
             assert record.n_sig == 12 and record.sig_len == 5000
         snapshots.append(
-            {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+            # Independent runs have different provenance timestamps/worker
+            # counts; patient artifacts and captured inputs must still match.
+            {
+                str(p.relative_to(root)): p.read_bytes()
+                for p in root.rglob("*")
+                if p.is_file() and p != root / "manifest.json"
+            }
         )
     assert snapshots[0] == snapshots[1]

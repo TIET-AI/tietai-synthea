@@ -132,6 +132,9 @@ class Generator:
                 When omitted, a default config is created and loaded.
         """
         self.options = options or GeneratorOptions()
+        if self.options.seed is None:
+            from synthea.helpers.rng import random_seed
+            self.options.seed = random_seed()
         self.config = config if config is not None else Config()
         self._config_provided = config is not None
         self._apply_reference_year()
@@ -419,7 +422,12 @@ class Generator:
         """Run the generator to create the specified population."""
         print(f"Generating {self.options.population_size} patients...")
         start_time = time_module.time()
+        manifest = None
         try:
+            if self.config.get_bool('exporter.manifest.export', True):
+                from synthea.export.dataset_manifest import DatasetManifest
+                manifest = DatasetManifest(self)
+                manifest.begin()
             if self.exporter:
                 self.config.set('exporter.report.reference_date',
                                 self.options.resolved_end_date.isoformat())
@@ -430,6 +438,8 @@ class Generator:
                 self._run_sequential()
             if self.exporter:
                 self.exporter.run_post_completion(self.stats)
+            if manifest is not None:
+                manifest.finish()
         except BaseException:
             if self.exporter:
                 self.exporter.run_output.abort()

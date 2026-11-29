@@ -8,13 +8,18 @@ All notable changes to PySynthea are recorded here. The format follows
 > **Generated data is not covered by the version contract.** Fixing an engine
 > defect changes what the modules produce, so the patients generated from a
 > given seed can differ between any two releases. Pin an exact version when you
-> need a dataset to be reproducible, and record it (see the `manifest` work
-> tracked in issue #74).
+> need a dataset to be reproducible, and preserve its [dataset manifest](docs/dataset-manifests.md).
 
 ---
 
 ## [Unreleased]
 
+- Reproducible dataset manifests (#74) record engine/module/locale hashes,
+  runtime versions, resolved seeds, effective options, archived inputs and output
+  checksums. `synthea regenerate` verifies every output byte before publishing to
+  a new directory; `synthea cite` prints a citation with an optional DOI plugin.
+  Replay supports append runs and never repeats FHIR server pushes. Native JSON
+  keys are sorted so equivalent configurations serialize consistently.
 - Optional ECG/WFDB and DICOM Secondary Capture companion stubs (#50), linked
   to their patient, procedure/ImagingStudy and encounter in FHIR. ECGs use
   historical heart rate and active atrial fibrillation at procedure time.

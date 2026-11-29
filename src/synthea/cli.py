@@ -427,6 +427,40 @@ cli.add_command(main, name='generate')
 cli.add_command(fetch_data)
 
 
+@cli.command('regenerate')
+@click.argument('manifest', type=click.Path(exists=True, dir_okay=False))
+@click.option('-o', '--output-dir', type=click.Path(), default=None,
+              help='New output directory (default: <original-directory>-regenerated).')
+@click.option('--threads', type=click.IntRange(min=1), default=None,
+              help='Override worker count without changing the recorded dataset recipe.')
+def regenerate_command(manifest, output_dir, threads):
+    """Reproduce a dataset and verify every output checksum."""
+    from synthea.export.dataset_manifest import regenerate, ManifestError
+    source = Path(manifest).resolve()
+    target = output_dir or str(source.parent.with_name(source.parent.name + '-regenerated'))
+    try:
+        identifier = regenerate(source, target, threads=threads)
+    except (ManifestError, OSError, KeyError, TypeError) as error:
+        raise click.ClickException(str(error)) from error
+    click.echo(f'Verified {identifier}\nRegenerated dataset: {target}')
+
+
+@cli.command('cite')
+@click.argument('manifest', type=click.Path(exists=True, dir_okay=False))
+@click.option('--doi', default=None, help='Include an already registered DOI in the citation.')
+@click.option('--register-doi', default=None, metavar='PROVIDER',
+              help='Explicitly invoke an installed synthea.doi_registrars plugin.')
+def cite_command(manifest, doi, register_doi):
+    """Print a versioned, content-addressed dataset citation."""
+    from synthea.export.dataset_manifest import citation, ManifestError
+    if doi and register_doi:
+        raise click.UsageError('Use either --doi or --register-doi.')
+    try:
+        click.echo(citation(manifest, doi=doi, registrar=register_doi))
+    except (ManifestError, OSError, KeyError, TypeError) as error:
+        raise click.ClickException(str(error)) from error
+
+
 if __name__ == '__main__':
     cli()
 
