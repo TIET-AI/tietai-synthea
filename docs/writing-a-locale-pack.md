@@ -157,6 +157,12 @@ alone rather than dropping it.
 
 ### Data files
 
+An optional `validation_rules_file='validation/plausibility.yml'` points to
+additional rules under the pack's `resource_root`. These extend the built-in
+rules; IDs must be unique and existing rules cannot be silently overridden.
+Include the YAML in your distribution and give each rule a source and rationale.
+See [plausibility validation](plausibility-validation.md) for the schema and example.
+
 ```python
 geography_file='geography.csv',
 demographics_file='population_by_age_sex.csv',

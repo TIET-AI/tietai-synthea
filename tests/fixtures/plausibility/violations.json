@@ -1,0 +1,38 @@
+{
+  "reference-integrity": [
+    {"resourceType":"Patient","id":"p","birthDate":"1980-01-01","gender":"female"},
+    {"resourceType":"Encounter","id":"bad-reference","subject":{"reference":"Patient/missing"},"period":{"start":"2020-01-01T10:00:00Z","end":"2020-01-01T11:00:00Z"}}
+  ],
+  "life-chronology": [
+    {"resourceType":"Patient","id":"p","birthDate":"1980-01-01","deceasedDateTime":"2019-01-01T00:00:00Z"},
+    {"resourceType":"Encounter","id":"after-death","subject":{"reference":"Patient/p"},"period":{"start":"2020-01-01T10:00:00Z","end":"2020-01-01T11:00:00Z"}}
+  ],
+  "medication-indication": [
+    {"resourceType":"Patient","id":"p","birthDate":"1980-01-01"},
+    {"resourceType":"MedicationRequest","id":"no-reason","status":"active","intent":"order","subject":{"reference":"Patient/p"},"medicationCodeableConcept":{"text":"Synthetic fixture medication"}}
+  ],
+  "pregnancy-context": [
+    {"resourceType":"Patient","id":"p","birthDate":"1980-01-01","gender":"male"},
+    {"resourceType":"Condition","id":"pregnancy","subject":{"reference":"Patient/p"},"code":{"coding":[{"system":"http://snomed.info/sct","code":"72892002"}]}}
+  ],
+  "prostate-context": [
+    {"resourceType":"Patient","id":"p","birthDate":"1980-01-01","gender":"female"},
+    {"resourceType":"Procedure","id":"prostate","subject":{"reference":"Patient/p"},"code":{"coding":[{"system":"http://snomed.info/sct","code":"65575008"}]}}
+  ],
+  "prostate-cancer-age": [
+    {"resourceType":"Patient","id":"p","birthDate":"2020-01-01","gender":"male"},
+    {"resourceType":"Condition","id":"infant-prostate-cancer","subject":{"reference":"Patient/p"},"onsetDateTime":"2020-06-01","code":{"coding":[{"system":"http://snomed.info/sct","code":"399068003"}]}}
+  ],
+  "oxygen-saturation-fraction": [
+    {"resourceType":"Patient","id":"p","birthDate":"1980-01-01"},
+    {"resourceType":"Observation","id":"saturation","subject":{"reference":"Patient/p"},"code":{"coding":[{"system":"http://loinc.org","code":"2708-6"}]},"valueQuantity":{"value":120,"code":"%","unit":"%"}}
+  ],
+  "heart-rate-nonnegative": [
+    {"resourceType":"Patient","id":"p","birthDate":"1980-01-01"},
+    {"resourceType":"Observation","id":"pulse","subject":{"reference":"Patient/p"},"code":{"coding":[{"system":"http://loinc.org","code":"8867-4"}]},"valueQuantity":{"value":-3,"code":"/min","unit":"/min"}}
+  ],
+  "glucose-nonnegative": [
+    {"resourceType":"Patient","id":"p","birthDate":"1980-01-01"},
+    {"resourceType":"Observation","id":"glucose","subject":{"reference":"Patient/p"},"code":{"coding":[{"system":"http://loinc.org","code":"2345-7"}]},"valueQuantity":{"value":-10,"code":"mg/dL","unit":"mg/dL"}}
+  ]
+}
