@@ -14,6 +14,15 @@ All notable changes to PySynthea are recorded here. The format follows
 
 ## [Unreleased]
 
+- Locale packages can register export profiles through `synthea.profiles` entry
+  points or the Python `register()` API (#138). `--list-profiles` lists installed
+  profiles, and `--profile` accepts their codes. Built-in codes cannot be replaced;
+  existing selection precedence and unknown-config fallback remain unchanged.
+  Workers share the resolved profile, and dataset manifests pin its definition
+  and supplying package for replay. Profile registration alone does not establish
+  conformance to an implementation guide.
+- Fix `python -m synthea.cli --list-locales` starting before its listing function
+  was defined; module and installed-command listing paths now both work.
 - Opt-in care-process missingness (#61): locale-extensible MCAR, MAR and MNAR
   scenarios remove observations after simulation and before notes/exports.
   Original values, context and declared mechanisms are retained separately in

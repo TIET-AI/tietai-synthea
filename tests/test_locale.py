@@ -27,6 +27,7 @@ from synthea.world.person import Person
 
 sys.path.insert(0, str(Path(__file__).parent / 'fixtures'))
 from locale_test import PACK as TEST_PACK  # noqa: E402
+from locale_test.profile import PROFILE as TEST_PROFILE  # noqa: E402
 
 REFERENCE_DATE = datetime(2020, 1, 1)
 
@@ -35,8 +36,11 @@ REFERENCE_DATE = datetime(2020, 1, 1)
 def test_pack():
     """The fixture pack, registered for the duration of one test."""
     locale_registry.register(TEST_PACK)
+    from synthea.export import profiles
+    profiles.register(TEST_PROFILE)
     yield TEST_PACK
     locale_registry._registry.pop('test', None)
+    profiles._PROFILES.pop(TEST_PROFILE.code, None)
 
 
 def _person(seed=7, **attributes):
@@ -208,7 +212,7 @@ class TestPluggability:
     def test_conventions_follow_the_pack(self, test_pack):
         assert test_pack.currency == 'EUR'
         assert test_pack.temperature_unit == 'Cel'
-        assert test_pack.export_profile == 'ips'
+        assert test_pack.export_profile == 'test-core'
 
         us = locale_registry.get('us')
         assert us.currency == 'USD'

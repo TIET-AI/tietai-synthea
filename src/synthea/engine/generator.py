@@ -470,10 +470,12 @@ class Generator:
         seed is derived from ``(population seed, index)``, the population is
         identical to a sequential run with the same seed.
         """
+        from synthea.export import profiles
+        selected_profile = profiles.resolve(self.config, self.locale)
         with ProcessPoolExecutor(
             max_workers=self.options.threads,
             initializer=_init_worker,
-            initargs=(self.options, self.config),
+            initargs=(self.options, self.config, selected_profile),
         ) as executor:
             with tqdm(total=self.options.population_size) as pbar:
                 for delta in executor.map(
@@ -747,9 +749,19 @@ class Generator:
 _WORKER_GENERATOR: Optional[Generator] = None
 
 
-def _init_worker(options: GeneratorOptions, config: Config) -> None:
+def _init_worker(options: GeneratorOptions, config: Config, export_profile=None) -> None:
     """Build this worker process's Generator once."""
     global _WORKER_GENERATOR
+    if export_profile is not None:
+        # A directly registered profile is not discoverable in a spawned
+        # worker. Carry the parent's resolved definition into each process.
+        from synthea.export import profiles
+        known = {p.code.strip().lower(): p for p in profiles.available()}
+        code = export_profile.code.strip().lower()
+        if code not in known:
+            profiles.register(export_profile)
+        elif known[code] != export_profile:
+            raise ValueError(f'Export profile {code!r} differs between parent and worker')
     _WORKER_GENERATOR = Generator(options, config=config)
 
 
