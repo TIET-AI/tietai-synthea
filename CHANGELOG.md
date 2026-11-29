@@ -14,6 +14,10 @@ All notable changes to PySynthea are recorded here. The format follows
 
 ## [Unreleased]
 
+- Opt-in dirty-data injection (#48) writes separate labelled FHIR collections,
+  exact-rate duplicate registrations, demographic/quantity/timestamp errors and
+  `linkage.csv` for EMPI scoring. Clean exports and simulation are unchanged.
+  Dirty output and its manifest reproduce across workers and dataset replay.
 - Reproducible dataset manifests (#74) record engine/module/locale hashes,
   runtime versions, resolved seeds, effective options, archived inputs and output
   checksums. `synthea regenerate` verifies every output byte before publishing to
