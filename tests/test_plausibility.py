@@ -273,6 +273,21 @@ def test_invalid_rule_bounds_and_unused_fields_fail_validation(tmp_path):
             load_rules(locales.get("us"), [path])
 
 
+def test_extension_rule_ids_do_not_collide_with_severity_totals(tmp_path):
+    rules, _ = load_rules(locales.get("us"))
+    rule = next(r for r in rules if r["id"] == "glucose-nonnegative")
+    rule["id"] = "warning"
+    path = tmp_path / "local.yml"
+    path.write_text(
+        yaml.safe_dump({"schema": "tietai.plausibility-rules/v1", "version": "1", "rules": [rule]})
+    )
+    report = validate_directory(
+        dataset(tmp_path / "input", CASES["glucose-nonnegative"]), rules_files=[path]
+    )
+    assert report["errors"] == 2 and report["warnings"] == 0
+    assert report["rules"][-1]["findings"] == 1
+
+
 def test_death_stops_later_modules_and_closes_open_encounter_at_death(monkeypatch):
     birth = datetime(2020, 1, 1)
     person = Person(49)
