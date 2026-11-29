@@ -357,6 +357,7 @@ class TestDeterminism:
             path.relative_to(root).as_posix():
                 hashlib.sha256(path.read_bytes()).hexdigest()
             for path in sorted(root.rglob('*.json'))
+            if path != root / 'manifest.json'
         }
 
     def test_two_runs_with_the_same_seed_are_identical(self, tmp_path):
@@ -368,6 +369,13 @@ class TestDeterminism:
         digests = self._digests(first)
         assert digests
         assert digests == self._digests(second)
+        manifests = [json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
+                     for root in (first, second)]
+        # Independent runs retain their own provenance timestamp. Every other
+        # manifest field, including output checksums and the recipe, must agree.
+        for manifest in manifests:
+            manifest.pop('generated_at')
+        assert manifests[0] == manifests[1]
 
 
 class TestCalibration:
