@@ -110,5 +110,8 @@ jobs:
           assert any(n.endswith(".ftl") for n in res), "clinical templates (.ftl) missing from wheel"
           assert "synthea/resources/validation/plausibility.yml" in names
           assert "synthea/resources/validation/rules.schema.json" in names
+          for name in ("missingness/rules.schema.json", "missingness/truth.schema.json",
+                       "missingness/us.yml", "locale/es/missingness.yml"):
+              assert "synthea/resources/" + name in names, name
           print(f"OK: {len(res)} resource files bundled in {whl}")
           PY

@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema", "patient_id", "simulation_patient_id", "encounter_id", "observation_id", "mechanism", "rule_id", "probability", "context", "observation"],
+  "properties": {
+    "schema": {"const": "tietai.missingness-truth/v1"},
+    "patient_id": {"type": "string", "minLength": 1},
+    "simulation_patient_id": {"type": "string", "minLength": 1},
+    "encounter_id": {"type": ["string", "null"]},
+    "observation_id": {"type": "string", "minLength": 1},
+    "mechanism": {"type": "string", "pattern": "^(MCAR|MAR|MNAR):[a-z][a-z0-9-]*$"},
+    "rule_id": {"type": "string", "minLength": 1},
+    "probability": {"type": "number", "minimum": 0, "maximum": 1},
+    "context": {"type": "object", "additionalProperties": false,
+      "required": ["age", "encounter_class", "site_id", "site_profile", "active_conditions"],
+      "properties": {"age": {"type": ["integer", "null"]}, "encounter_class": {"type": ["string", "null"]},
+        "site_id": {"type": ["string", "null"]}, "site_profile": {"type": ["string", "null"]},
+        "active_conditions": {"type": "array", "items": {"$ref": "#/definitions/code"}}}},
+    "observation": {"type": "object", "additionalProperties": false,
+      "required": ["id", "time", "codes", "category", "value", "unit", "components", "reference_range", "interpretation"],
+      "properties": {"id": {"type": "string"}, "time": {"type": "string"},
+        "codes": {"type": "array", "items": {"$ref": "#/definitions/code"}},
+        "category": {"type": "string"}, "value": {}, "unit": {"type": ["string", "null"]},
+        "components": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+          "required": ["code", "value", "unit"], "properties": {"code": {"$ref": "#/definitions/code"}, "value": {}, "unit": {"type": ["string", "null"]}}}},
+        "reference_range": {"type": ["object", "null"]}, "interpretation": {"type": ["array", "null"]}}}
+  },
+  "definitions": {"code": {"type": "object", "required": ["system", "code", "display"], "additionalProperties": false,
+    "properties": {"system": {"type": "string"}, "code": {"type": "string"}, "display": {"type": ["string", "null"]}}}}
+}
