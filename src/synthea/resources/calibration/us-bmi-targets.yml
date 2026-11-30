@@ -23,12 +23,12 @@ targets:
     value: 0.05
     rationale: Engineering screening tolerance of five percentage points, not a survey
       confidence interval or a calibrated guarantee.
-  definition: Current simulated BMI updated within seven days; not a recorded measurement.
-    Share with BMI >= 30 kg/m2 using each living patient's latest numeric BMI in the
-    preceding 365 days.
-  limitations: A recent clinical BMI is a proxy for NHANES examination measurement.
-    Missing or differently labelled units are excluded and coverage is reported; pregnant
-    patients are not separately identified.
+  definition: Share of living eligible adults whose current simulated BMI is at least
+    30 kg/m2, using the latest physiological value updated within seven days; not
+    a recorded clinical measurement.
+  limitations: Simulated BMI is a proxy for NHANES examination measurements. Missing
+    or differently labelled units are excluded; pregnant patients are not separately
+    identified.
   source:
     title: NHANES adult obesity prevalence
     publisher: CDC/NCHS
@@ -61,12 +61,12 @@ targets:
     value: 0.05
     rationale: Engineering screening tolerance of five percentage points, not a survey
       confidence interval or a calibrated guarantee.
-  definition: Current simulated BMI updated within seven days; not a recorded measurement.
-    Share with BMI >= 30 kg/m2 using each living patient's latest numeric BMI in the
-    preceding 365 days.
-  limitations: A recent clinical BMI is a proxy for NHANES examination measurement.
-    Missing or differently labelled units are excluded and coverage is reported; pregnant
-    patients are not separately identified.
+  definition: Share of living eligible adults whose current simulated BMI is at least
+    30 kg/m2, using the latest physiological value updated within seven days; not
+    a recorded clinical measurement.
+  limitations: Simulated BMI is a proxy for NHANES examination measurements. Missing
+    or differently labelled units are excluded; pregnant patients are not separately
+    identified.
   source:
     title: NHANES adult obesity prevalence
     publisher: CDC/NCHS
@@ -98,12 +98,12 @@ targets:
     value: 0.05
     rationale: Engineering screening tolerance of five percentage points, not a survey
       confidence interval or a calibrated guarantee.
-  definition: Current simulated BMI updated within seven days; not a recorded measurement.
-    Share with BMI >= 30 kg/m2 using each living patient's latest numeric BMI in the
-    preceding 365 days.
-  limitations: A recent clinical BMI is a proxy for NHANES examination measurement.
-    Missing or differently labelled units are excluded and coverage is reported; pregnant
-    patients are not separately identified.
+  definition: Share of living eligible adults whose current simulated BMI is at least
+    30 kg/m2, using the latest physiological value updated within seven days; not
+    a recorded clinical measurement.
+  limitations: Simulated BMI is a proxy for NHANES examination measurements. Missing
+    or differently labelled units are excluded; pregnant patients are not separately
+    identified.
   source:
     title: NHANES adult obesity prevalence
     publisher: CDC/NCHS

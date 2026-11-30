@@ -22,11 +22,11 @@ targets:
     value: 0.05
     rationale: Engineering screening tolerance of five percentage points, not a survey
       confidence interval or a calibrated guarantee.
-  definition: Current simulated BMI updated within seven days; not a recorded measurement.
-    Share of living adults with BMI >= 30 kg/m2, using the latest numeric value in
-    the preceding 365 days.
-  limitations: EESE BMI is based on self-reported height/weight, unlike clinical observations;
-    measurement and geographic selection biases can affect comparison.
+  definition: Share of living eligible adults whose current simulated BMI is at least
+    30 kg/m2, using the latest physiological value updated within seven days; not
+    a recorded clinical measurement.
+  limitations: Simulated BMI is a proxy for EESE self-reported height/weight. Measurement
+    and geographic selection biases remain.
   source:
     title: Encuesta Europea de Salud en España 2020
     publisher: INE / Ministerio de Sanidad (SNS)
