@@ -932,5 +932,24 @@
       ]
     }
   },
-  "gmf_version": 1
+  "gmf_version": 1,
+  "calibration": {
+    "parameters": {
+      "risk_scale": {
+        "mode": "scale",
+        "paths": [
+          "/states/White Male/value",
+          "/states/White Female/value",
+          "/states/Black/value",
+          "/states/All Others/value"
+        ],
+        "bounds": [
+          0.1,
+          1.6
+        ],
+        "initial": 1.0,
+        "description": "Scale lifetime hypertension probabilities while retaining group ratios."
+      }
+    }
+  }
 }

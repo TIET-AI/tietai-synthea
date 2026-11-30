@@ -1,6 +1,7 @@
 """Versioned reference targets and deterministic per-patient measurements (#55)."""
 
 import hashlib
+import copy
 import json
 import math
 from datetime import datetime, timedelta
@@ -69,6 +70,11 @@ def load_reference(path):
                 required.add("threshold")
                 allowed.add("threshold")
         options = {"selector", "window_days", "observation_unit", "quantile", "threshold"}
+        if target.get("measurement_basis", "recorded") == "simulated":
+            if not metric.startswith("observation_") or not target.get("vital_sign"):
+                raise TargetError("Simulated measurements require an observation metric and vital_sign")
+        elif "vital_sign" in target:
+            raise TargetError("vital_sign requires measurement_basis: simulated")
         if not required <= fields or (fields & options) - allowed:
             raise TargetError("Invalid measurement fields for " + metric)
         if target["window_days"] is None and metric != "condition_prevalence":
@@ -154,6 +160,21 @@ def measure(person, end, target):
         )
         return {"value": int(value)}
     latest = None
+    if target.get("measurement_basis") == "simulated":
+        reading = person.vital_signs.get(target["vital_sign"], {})
+        value, time = reading.get("value"), reading.get("time")
+        if (time is not None and lower <= time <= end
+                and reading.get("unit") == target["observation_unit"]
+                and isinstance(value, (int, float)) and not isinstance(value, bool)
+                and math.isfinite(value)):
+            latest = (time, float(value))
+        if latest is None:
+            return {"value": None}
+        value = latest[1]
+        if metric == "observation_fraction":
+            threshold = target["threshold"]
+            value = int(threshold.get("min", -math.inf) <= value <= threshold.get("max", math.inf))
+        return {"value": value}
     for observation in person.record.observations:
         if not lower <= observation.time <= end:
             continue
@@ -182,10 +203,35 @@ class ReferenceTargets:
     def __init__(self, path, role):
         self.document, self.sha256 = load_reference(path)
         self.role = role
+        self._reset()
+
+    def _reset(self):
         self.accumulators = {
             t["id"]: {"eligible": 0, "n": 0, "sum": 0.0, "exposure": 0.0, "values": []}
             for t in self.document["targets"]
         }
+
+    def simulated_view(self):
+        """Separate BMI physiology diagnostics; never fill missing clinical records."""
+        targets = []
+        for target in self.document["targets"]:
+            if (target["metric"].startswith("observation_")
+                    and target.get("measurement_basis", "recorded") == "recorded"
+                    and target.get("selector") == {"system": "http://loinc.org", "codes": ["39156-5"]}
+                    and target.get("observation_unit") == "kg/m2"):
+                t = copy.deepcopy(target)
+                t.update(id=t["id"] + "-simulated", measurement_basis="simulated",
+                         vital_sign="Body Mass Index", window_days=7,
+                         label=t["label"] + " (simulated current BMI)",
+                         definition="Current simulated BMI, updated within seven days; not a recorded clinical observation.")
+                targets.append(t)
+        if not targets:
+            return None
+        result = copy.copy(self)
+        result.document = dict(self.document, targets=targets)
+        result.role = "derived-simulated:" + self.role
+        result._reset()
+        return result
 
     def sample(self, person, end):
         return {t["id"]: measure(person, end, t) for t in self.document["targets"]}
@@ -243,6 +289,13 @@ class ReferenceTargets:
                     person_years=acc["exposure"] if target["metric"] == "mortality_rate" else None,
                     passed=passed,
                     status=("pass" if passed else "fail") if sufficient else "insufficient_data",
+                    measurement_basis=target.get("measurement_basis", "recorded"),
+                    missing=acc["eligible"] - acc["n"],
+                    insufficient_reasons=(
+                        (["sample_size"] if acc["n"] < target.get("min_samples", 30) else [])
+                        + (["measurement_coverage"] if coverage < target.get("min_coverage", 0.8) else [])
+                    ),
+                    events=acc["sum"] if target["metric"] == "mortality_rate" else None,
                 )
             )
         return checks

@@ -310,6 +310,9 @@ class LocalePack:
     sets themselves (a `-c` file, or `Config.set`), so precedence is
     bundled < pack < user. Every value should cite its source in the pack."""
 
+    calibration_overlay_file: Optional[str] = None
+    """Versioned module-parameter overlay relative to the pack root; explicit overlay wins."""
+
     # ------------------------------------------------------------------
 
     validation_rules_file: Optional[str] = None

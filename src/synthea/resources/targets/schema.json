@@ -231,6 +231,16 @@
                 "minLength": 1
               }
             }
+          },
+          "measurement_basis": {
+            "enum": [
+              "recorded",
+              "simulated"
+            ]
+          },
+          "vital_sign": {
+            "type": "string",
+            "minLength": 1
           }
         }
       }

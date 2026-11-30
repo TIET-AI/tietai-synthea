@@ -1,0 +1,117 @@
+schema: tietai.population-targets/v1
+version: '2026-11-30'
+locale: us
+targets:
+- id: us-obesity-20-39-simulated
+  label: 'BMI at least 30: 20-39'
+  metric: observation_fraction
+  stratification:
+    min_age: 20
+    max_age: 39
+  selector:
+    system: http://loinc.org
+    codes:
+    - 39156-5
+  window_days: 7
+  observation_unit: kg/m2
+  threshold:
+    min: 30
+  value: 0.355
+  unit: proportion
+  tolerance:
+    type: absolute
+    value: 0.05
+    rationale: Engineering screening tolerance of five percentage points, not a survey
+      confidence interval or a calibrated guarantee.
+  definition: Current simulated BMI updated within seven days; not a recorded measurement.
+    Share with BMI >= 30 kg/m2 using each living patient's latest numeric BMI in the
+    preceding 365 days.
+  limitations: A recent clinical BMI is a proxy for NHANES examination measurement.
+    Missing or differently labelled units are excluded and coverage is reported; pregnant
+    patients are not separately identified.
+  source:
+    title: NHANES adult obesity prevalence
+    publisher: CDC/NCHS
+    url: https://www.cdc.gov/nchs/products/databriefs/db508.htm
+    reference_period: August 2021–August 2023
+    accessed: '2026-11-30'
+    licence: Public domain (US federal government statistics)
+    licence_url: https://www.cdc.gov/other/agencymaterials.html
+    table: Table 1; crude estimates
+  measurement_basis: simulated
+  vital_sign: Body Mass Index
+- id: us-obesity-40-59-simulated
+  label: 'BMI at least 30: 40-59'
+  metric: observation_fraction
+  stratification:
+    min_age: 40
+    max_age: 59
+  selector:
+    system: http://loinc.org
+    codes:
+    - 39156-5
+  window_days: 7
+  observation_unit: kg/m2
+  threshold:
+    min: 30
+  value: 0.464
+  unit: proportion
+  tolerance:
+    type: absolute
+    value: 0.05
+    rationale: Engineering screening tolerance of five percentage points, not a survey
+      confidence interval or a calibrated guarantee.
+  definition: Current simulated BMI updated within seven days; not a recorded measurement.
+    Share with BMI >= 30 kg/m2 using each living patient's latest numeric BMI in the
+    preceding 365 days.
+  limitations: A recent clinical BMI is a proxy for NHANES examination measurement.
+    Missing or differently labelled units are excluded and coverage is reported; pregnant
+    patients are not separately identified.
+  source:
+    title: NHANES adult obesity prevalence
+    publisher: CDC/NCHS
+    url: https://www.cdc.gov/nchs/products/databriefs/db508.htm
+    reference_period: August 2021–August 2023
+    accessed: '2026-11-30'
+    licence: Public domain (US federal government statistics)
+    licence_url: https://www.cdc.gov/other/agencymaterials.html
+    table: Table 1; crude estimates
+  measurement_basis: simulated
+  vital_sign: Body Mass Index
+- id: us-obesity-60-plus-simulated
+  label: 'BMI at least 30: 60-plus'
+  metric: observation_fraction
+  stratification:
+    min_age: 60
+  selector:
+    system: http://loinc.org
+    codes:
+    - 39156-5
+  window_days: 7
+  observation_unit: kg/m2
+  threshold:
+    min: 30
+  value: 0.389
+  unit: proportion
+  tolerance:
+    type: absolute
+    value: 0.05
+    rationale: Engineering screening tolerance of five percentage points, not a survey
+      confidence interval or a calibrated guarantee.
+  definition: Current simulated BMI updated within seven days; not a recorded measurement.
+    Share with BMI >= 30 kg/m2 using each living patient's latest numeric BMI in the
+    preceding 365 days.
+  limitations: A recent clinical BMI is a proxy for NHANES examination measurement.
+    Missing or differently labelled units are excluded and coverage is reported; pregnant
+    patients are not separately identified.
+  source:
+    title: NHANES adult obesity prevalence
+    publisher: CDC/NCHS
+    url: https://www.cdc.gov/nchs/products/databriefs/db508.htm
+    reference_period: August 2021–August 2023
+    accessed: '2026-11-30'
+    licence: Public domain (US federal government statistics)
+    licence_url: https://www.cdc.gov/other/agencymaterials.html
+    table: Table 1; crude estimates
+  measurement_basis: simulated
+  vital_sign: Body Mass Index

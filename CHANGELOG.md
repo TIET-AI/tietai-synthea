@@ -14,6 +14,15 @@ All notable changes to PySynthea are recorded here. The format follows
 
 ## [Unreleased]
 
+- Automated population calibration (#56): bounded module declarations,
+  deterministic Gaussian-process search, versioned overlays and independent-seed
+  validation. Reports retain target discrepancies and fail on insufficient data
+  or simulation errors. Overlays and custom modules are archived for replay.
+  Explicit module/directory CLI selection now reaches the generator before loading.
+- Population-quality reports distinguish recorded BMI coverage from current
+  simulated BMI in a separate informational diagnostic. Reference rows expose
+  missing counts, insufficiency reasons and mortality events. Existing reference
+  values, tolerances and clinical-observation gates remain unchanged.
 - Fix prescription lifetimes: attribute-based active-medication conditions now
   reach stop branches (including sore-throat antibiotics), renewals reuse the
   active course, and explicit stops can shorten a planned course. Active checks

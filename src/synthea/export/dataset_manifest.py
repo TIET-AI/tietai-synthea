@@ -19,8 +19,9 @@ from packaging.utils import canonicalize_name
 
 SCHEMA = "tietai.dataset/v1"
 ARCHIVE = ".synthea-inputs"
-FILE_INPUTS = {"generate.module_patches", "exporter.report.targets", "generate.missingness.rules"}
-DIR_INPUTS = {"exporter.genomics.reference_dir"}
+FILE_INPUTS = {"generate.module_patches", "exporter.report.targets", "generate.missingness.rules",
+               "generate.calibration.overlay"}
+DIR_INPUTS = {"exporter.genomics.reference_dir", "generate.modules.directory"}
 TRANSIENT = {"exporter.baseDirectory", "exporter.run_stage", "exporter.fhir.server_url"}
 SECRET = re.compile(r"password|passwd|secret|token|api[_-]?key|credential", re.I)
 
