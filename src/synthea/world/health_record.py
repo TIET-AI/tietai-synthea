@@ -177,6 +177,16 @@ class Medication(Entry):
         """Check if medication is still active."""
         return self.end_time is None
 
+    def active_at(self, time: datetime) -> bool:
+        """Whether the prescription covers this simulation instant."""
+        return (not self.administration and self.time <= time
+                and (self.end_time is None or time < self.end_time))
+
+    def matches(self, code: Code) -> bool:
+        from synthea.export.terminology import system_uri
+        return any(str(c.code) == str(code.code)
+                   and system_uri(c.system) == system_uri(code.system) for c in self.codes)
+
 
 @dataclass
 class Procedure(Entry):
@@ -386,7 +396,9 @@ class HealthRecord:
         the index has to be refreshed once that has happened.
         """
         index = self._index_for(entry)
-        if index is None or getattr(entry, 'end_time', None) is not None:
+        if index is None or (isinstance(entry, Medication) and entry.administration):
+            return
+        if not isinstance(entry, Medication) and getattr(entry, 'end_time', None) is not None:
             return
         for bucket in list(index.values()):
             while entry in bucket:
@@ -437,7 +449,9 @@ class HealthRecord:
     def register_state_entry(self, module_name: str, state_name: str,
                              entry: Entry) -> Entry:
         """Remember which module state produced an entry."""
-        self._by_state.setdefault(f'{module_name}.{state_name}', []).append(entry)
+        entries = self._by_state.setdefault(f'{module_name}.{state_name}', [])
+        if not any(existing is entry for existing in entries):
+            entries.append(entry)
         return entry
 
     def find_by_state(self, module_name: str, state_name: str,
@@ -644,7 +658,8 @@ class HealthRecord:
         self._unindex_active(allergy)
     
     def medication_start(self, time: datetime, code: Optional[Code] = None,
-                        encounter: Optional[Encounter] = None) -> Medication:
+                        encounter: Optional[Encounter] = None,
+                        administration: bool = False) -> Medication:
         """
         Start a medication.
         
@@ -652,11 +667,20 @@ class HealthRecord:
             time: Start time
             code: Medication code
             encounter: Associated encounter
+            administration: Record a distinct administration, never reuse a prescription.
             
         Returns:
-            The new medication
+            The active prescription or a new medication entry
         """
-        medication = Medication(time=time)
+        # A renewed order continues the same active course, as in upstream
+        # GMF. Duplicating it leaves earlier copies active after MedicationEnd.
+        if code and not administration:
+            for current in reversed(self._active_medications.get(str(code.code), [])):
+                if current.active_at(time) and current.matches(code):
+                    return current
+        medication = Medication(time=time, administration=administration)
+        if administration:
+            medication.end_time = time
         medication.id = self.new_id()
         if code:
             medication.codes = [code]
@@ -664,7 +688,8 @@ class HealthRecord:
         medication.encounter = encounter or self.current_encounter
         
         self.medications.append(medication)
-        self._index_active(medication)
+        if not administration:
+            self._index_active(medication)
         self.charge(medication, 'medication')
         
         if medication.encounter:
@@ -680,7 +705,9 @@ class HealthRecord:
             medication: The medication to end
             time: End time
         """
-        medication.end_time = time
+        if time < medication.time:
+            return
+        medication.end_time = min(time, medication.end_time) if medication.end_time else time
         self._unindex_active(medication)
     
     def procedure(self, time: datetime, code: Optional[Code] = None,
@@ -930,9 +957,16 @@ class HealthRecord:
         """Whether a condition with this code is currently active."""
         return bool(self._active_conditions.get(str(code.code)))
 
-    def has_active_medication(self, code: Code) -> bool:
-        """Whether a medication with this code is currently active."""
-        return bool(self._active_medications.get(str(code.code)))
+    def has_active_medication(self, code: Code, time: Optional[datetime] = None) -> bool:
+        """Check matching prescriptions, excluding administrations and expired courses.
+
+        Simulation callers supply their instant. Without one this checks open
+        courses, without consulting a wall clock or treating a planned end as
+        evidence that the drug is still taken today.
+        """
+        return any(m.matches(code) and not m.administration
+                   and (m.active_at(time) if time is not None else m.end_time is None)
+                   for m in self._active_medications.get(str(code.code), []))
 
     def has_active_careplan(self, code: Code) -> bool:
         """Whether a care plan with this code is currently active."""

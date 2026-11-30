@@ -600,15 +600,18 @@ class MedicationOrderState(State):
 
         medication = person.record.medication_start(
             time, codes[0] if codes else None, encounter,
+            administration=bool(self.definition.get('administration')),
         )
         medication.name = self.name
-        medication.codes = codes
+        # Renewals may add another coding for the same course. Keep earlier
+        # aliases available to active checks and stop states.
+        medication.codes.extend(code for code in codes if not medication.matches(code))
         person.record.reindex(medication)
         person.record.register_state_entry(self.module.name, self.name, medication)
 
         # How the drug is taken, and for how long.
         medication.prescription = self.definition.get('prescription')
-        medication.chronic = bool(self.definition.get('chronic'))
+        medication.chronic = medication.chronic or bool(self.definition.get('chronic'))
         medication.administration = bool(self.definition.get('administration'))
 
         if reason:
@@ -620,6 +623,8 @@ class MedicationOrderState(State):
         # one has no planned end at all.
         if medication.administration:
             medication.end_time = time
+        elif medication.chronic:
+            medication.end_time = None
         else:
             duration = (medication.prescription or {}).get('duration')
             if duration and not medication.chronic:
@@ -655,6 +660,29 @@ class MedicationEndState(_EndState):
     START_STATE_KEY = 'medication_order'
     POOL = 'medications'
     END_METHOD = 'medication_end'
+
+    def run(self, person: 'Person', time: datetime) -> bool:
+        """End a course even when its planned supply end is still in the future."""
+        record = getattr(person, 'record', None)
+        if record is None:
+            return True
+        candidate = person.attributes.get(self.definition.get('referenced_by_attribute'))
+        if isinstance(candidate, Medication) and candidate.active_at(time):
+            record.medication_end(candidate, time)
+            return True
+        start_state = self.definition.get('medication_order')
+        if start_state:
+            entries = record._by_state.get(f'{self.module.name}.{start_state}', [])
+            for candidate in reversed(entries):
+                if isinstance(candidate, Medication) and candidate.active_at(time):
+                    record.medication_end(candidate, time)
+                    return True
+        # GMF codes name each medication to end, rather than just the first.
+        codes = self.definition.get('codes', [])
+        for candidate in record.medications:
+            if candidate.active_at(time) and any(candidate.matches(code) for code in codes):
+                record.medication_end(candidate, time)
+        return True
 
 
 class ProcedureState(State):

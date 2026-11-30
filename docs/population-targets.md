@@ -120,6 +120,17 @@ geography, generated age mix and reference dates can differ. All-age estimates
 are crude; no age-adjusted source estimate is compared to a crude simulation.
 Survivor-only and death-only cohorts cannot establish mortality fidelity.
 
+Prescription windows use recorded course starts and stops, including explicit
+module stops and stated durations. Renewing an active prescription continues
+the same course; an administration does not create an ongoing prescription.
+Chronic orders and orders without a duration remain open until explicitly
+stopped. Allowed refills do not prove dispensing or adherence and do not
+automatically multiply a course's duration. Correcting these engine semantics
+can change seeded trajectories as well as medication prevalence; it does not
+establish population calibration. FHIR requests include known course bounds
+under `dosageInstruction.timing.repeat.boundsPeriod`, with status evaluated at
+the run's reference date.
+
 GBD/IHME download data are not bundled in this version: the standard free-use
 terms restrict commercial use and redistribution to commercial entities.
 A separately licensed reference can use the same schema, with its actual
