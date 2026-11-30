@@ -28,6 +28,7 @@ from synthea.engine.module import Module
 from synthea.world import identity, mortality, vitals
 from synthea.world.growth import BMI, GrowthCharts, HEIGHT, WEIGHT, bmi as compute_bmi
 from synthea.world.vitals import Biometrics
+from synthea.world.calibration import calibration
 
 logger = logging.getLogger(__name__)
 
@@ -189,9 +190,12 @@ class LifecycleModule(Module):
         gaining_years = max(0.0, min(age, max_gain_age) - ADULT_AGE)
         losing_years = max(0.0, age - loss_age)
 
-        gained = gain_rate * POUNDS_TO_KG * gaining_years
-        lost = loss_rate * POUNDS_TO_KG * losing_years
-        return max(35.0, baseline + gained - lost)
+        gained = gain_rate * POUNDS_TO_KG * gaining_years * calibration(person, 'lifecycle.adult_gain_scale', 1.0)
+        lost = loss_rate * POUNDS_TO_KG * losing_years * calibration(person, 'lifecycle.geriatric_loss_scale', 1.0)
+        multiplier = calibration(person, 'lifecycle.adult_weight_multiplier', 1.0)
+        # Phase in an adult calibration adjustment; never jump in weight at 20.
+        multiplier = 1.0 + (multiplier - 1.0) * min(1.0, max(0.0, (age - ADULT_AGE) / 5.0))
+        return max(35.0, (baseline + gained - lost) * multiplier)
 
     # ------------------------------------------------------------------
     # Smoking

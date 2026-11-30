@@ -560,5 +560,39 @@
       ]
     }
   },
-  "gmf_version": 1
+  "gmf_version": 1,
+  "calibration": {
+    "parameters": {
+      "risk_scale": {
+        "mode": "scale",
+        "paths": [
+          "/states/Non_Veteran_Diabetes_Prevalence/complex_transition/0/distributions/0/distribution",
+          "/states/Non_Veteran_Diabetes_Prevalence/complex_transition/1/distributions/0/distribution",
+          "/states/Non_Veteran_Diabetes_Prevalence/complex_transition/2/distributions/0/distribution",
+          "/states/Non_Veteran_Diabetes_Prevalence/complex_transition/3/distributions/0/distribution",
+          "/states/Non_Veteran_Diabetes_Prevalence/complex_transition/4/distributions/0/distribution",
+          "/states/Non_Veteran_Diabetes_Prevalence/complex_transition/5/distributions/0/distribution",
+          "/states/Veteran_Diabetes_Prevalence/distributed_transition/0/distribution"
+        ],
+        "bounds": [
+          0.1,
+          2.0
+        ],
+        "initial": 1.0,
+        "description": "Scale eventual diabetes probability; remaining transition mass follows GMF rules."
+      },
+      "onset_age": {
+        "mode": "set",
+        "paths": [
+          "/states/Eventual_Diabetes/distribution/parameters/mean"
+        ],
+        "bounds": [
+          30,
+          70
+        ],
+        "initial": 55,
+        "description": "Mean eventual diabetes onset age, retaining the existing truncation and spread."
+      }
+    }
+  }
 }

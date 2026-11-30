@@ -1,0 +1,38 @@
+{
+  "lifecycle": {
+    "calibration": {
+      "parameters": {
+        "adult_weight_multiplier": {
+          "mode": "config",
+          "config_key": "calibration.lifecycle.adult_weight_multiplier",
+          "bounds": [
+            0.8,
+            1.5
+          ],
+          "initial": 1.0,
+          "description": "Adult weight multiplier after age 20; no change to child growth or default behavior."
+        },
+        "adult_gain_scale": {
+          "mode": "config",
+          "config_key": "calibration.lifecycle.adult_gain_scale",
+          "bounds": [
+            0.0,
+            2.0
+          ],
+          "initial": 1.0,
+          "description": "Scale the existing adult gain or geriatric loss trajectory; a calibration search bound, not a clinical effect estimate."
+        },
+        "geriatric_loss_scale": {
+          "mode": "config",
+          "config_key": "calibration.lifecycle.geriatric_loss_scale",
+          "bounds": [
+            0.0,
+            2.0
+          ],
+          "initial": 1.0,
+          "description": "Scale the existing adult gain or geriatric loss trajectory; a calibration search bound, not a clinical effect estimate."
+        }
+      }
+    }
+  }
+}

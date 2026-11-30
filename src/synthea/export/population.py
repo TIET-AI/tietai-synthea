@@ -67,6 +67,7 @@ class PopulationReport:
             self.reference = ReferenceTargets(path, "locale:" + locale.code)
             if self.reference.document["locale"] != locale.code:
                 raise TargetError("Population target locale does not match the active pack")
+        self.physiology_reference = self.reference.simulated_view() if self.reference else None
         self.count = self.dead = self.medications = 0
         self.years = 0.0
         self.pyramid = Counter()
@@ -108,6 +109,8 @@ class PopulationReport:
     def add(self, summary):
         if self.reference:
             self.reference.add(summary["target_samples"])
+        if self.physiology_reference and "physiology_samples" in summary:
+            self.physiology_reference.add(summary["physiology_samples"])
         self.count += 1
         self.dead += int(summary["dead"])
         self.years += summary["person_years"]
@@ -196,6 +199,13 @@ class PopulationReport:
             report["target_policy"] = "required" if self.targets_path else "informational"
         report["targets"] = checks
         report["targets_passed"] = all(c["passed"] for c in checks)
+        if self.physiology_reference:
+            report["physiology_targets"] = self.physiology_reference.result()
+            report["physiology_target_policy"] = "informational"
+            report["physiology_target_definition"] = (
+                "Same source estimates evaluated against current simulated BMI. "
+                "This does not replace recorded-observation targets or establish survey equivalence."
+            )
         return report
 
     def write(self, base_dir, stats, modules):
@@ -251,6 +261,12 @@ class PopulationReport:
         if self.reference:
             lines += ["", "Locale reference discrepancies are informational unless --targets is supplied.",
                       "Targets retain their source populations, periods and limitations; passing is not proof of representativeness."]
+        if self.physiology_reference:
+            lines += ["", "## Current simulated BMI (separate diagnostic)", "",
+                      report["physiology_target_definition"]]
+            for check in report["physiology_targets"]:
+                lines.append(f"- {check['id']}: {check['status'].upper()}; observed {check['observed']}; "
+                             f"expected {check['expected']}; samples {check['samples']}/{check['eligible']}.")
         (directory / "population.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
         if self.targets_path and not report["targets_passed"]:
             raise TargetError("Population targets missed; see report/population.json")
