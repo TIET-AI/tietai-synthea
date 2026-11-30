@@ -191,3 +191,17 @@ def test_missing_attribute_and_wrong_type_are_false(person):
     assert not Logic.test(condition, person, START)
     person.attributes["drug"] = "not a medication"
     assert not Logic.test(condition, person, START)
+
+
+@pytest.mark.parametrize("day,expected", [(5, 8.5), (10, 10.0)])
+def test_vitals_apply_drug_effect_only_during_course(person, monkeypatch, day, expected):
+    from synthea.world import vitals
+
+    person.attributes["diabetes"] = True
+    monkeypatch.setattr(vitals, "_hba1c", lambda p: 10.0)
+    order(
+        person,
+        codes=[{"system": "RxNorm", "code": "860975", "display": "Metformin"}],
+        prescription={"duration": {"quantity": 10, "unit": "days"}},
+    )
+    assert vitals.calculate_vitals(person, START + timedelta(days=day))["Blood Glucose"] == expected

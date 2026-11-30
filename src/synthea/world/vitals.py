@@ -176,7 +176,7 @@ def calculate_vitals(person: 'Person', time: datetime) -> Dict[str, float]:
     if attributes.get('prediabetes') or attributes.get('diabetes'):
         # Only patients with (pre)diabetes are prescribed these.
         for code, impact in DIABETES_DRUG_HBA1C_IMPACTS.items():
-            if _medication_active(person, code):
+            if _medication_active(person, code, time):
                 hba1c += impact
         # Deliberate deviation from upstream, which subtracts the impacts with
         # no floor: a lean diabetic on basal insulin read 6.6 - 3.0 = 3.6% at
@@ -357,11 +357,11 @@ def _bp_baseline(person: 'Person', key: str, hypertension: bool,
     return baseline + (1 if person.attributes.get('gender') == 'M' else -1)
 
 
-def _medication_active(person: 'Person', rxnorm: str) -> bool:
+def _medication_active(person: 'Person', rxnorm: str, time: datetime) -> bool:
     record = getattr(person, 'record', None)
     if record is None:
         return False
-    return record.has_active_medication(Code(system='RxNorm', code=rxnorm, display=''))
+    return record.has_active_medication(Code(system='RxNorm', code=rxnorm, display=''), time)
 
 
 def record_vitals(person: 'Person', time: datetime, encounter) -> List[Any]:
