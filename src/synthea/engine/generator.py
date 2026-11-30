@@ -132,6 +132,9 @@ class Generator:
                 When omitted, a default config is created and loaded.
         """
         self.options = options or GeneratorOptions()
+        if self.options.seed is None:
+            from synthea.helpers.rng import random_seed
+            self.options.seed = random_seed()
         self.config = config if config is not None else Config()
         self._config_provided = config is not None
         self._apply_reference_year()
@@ -224,6 +227,10 @@ class Generator:
         
         # Initialize exporter
         self._init_exporter()
+        self.missingness = None
+        if self.config.get_bool('generate.missingness.enabled', False):
+            from synthea.world.missingness import MissingnessModel
+            self.missingness = MissingnessModel(self.config, self.locale)
     
     def _apply_pack_calibration(self):
         """Overlay the locale pack's calibration.* defaults."""
@@ -310,9 +317,11 @@ class Generator:
         
         # Optional state-level patches (cohort enrichment); none by default.
         Module.set_state_patches(self._load_module_patches())
+        from synthea.engine.calibration_parameters import prepare_overlay
+        Module._calibration_parameters = prepare_overlay(self.config, self.locale)
 
         # Load modules from default location
-        self.modules = Module.load_modules()
+        self.modules = Module.load_modules(self.config.get('generate.modules.directory'))
 
         # Get list of modules to use
         self.module_list = self._get_module_list()
@@ -419,7 +428,14 @@ class Generator:
         """Run the generator to create the specified population."""
         print(f"Generating {self.options.population_size} patients...")
         start_time = time_module.time()
+        manifest = None
         try:
+            if self.exporter and self.exporter.run_output.missingness:
+                self.exporter.run_output.missingness.preflight()
+            if self.config.get_bool('exporter.manifest.export', True):
+                from synthea.export.dataset_manifest import DatasetManifest
+                manifest = DatasetManifest(self)
+                manifest.begin()
             if self.exporter:
                 self.config.set('exporter.report.reference_date',
                                 self.options.resolved_end_date.isoformat())
@@ -430,6 +446,8 @@ class Generator:
                 self._run_sequential()
             if self.exporter:
                 self.exporter.run_post_completion(self.stats)
+            if manifest is not None:
+                manifest.finish()
         except BaseException:
             if self.exporter:
                 self.exporter.run_output.abort()
@@ -454,10 +472,12 @@ class Generator:
         seed is derived from ``(population seed, index)``, the population is
         identical to a sequential run with the same seed.
         """
+        from synthea.export import profiles
+        selected_profile = profiles.resolve(self.config, self.locale)
         with ProcessPoolExecutor(
             max_workers=self.options.threads,
             initializer=_init_worker,
-            initargs=(self.options, self.config),
+            initargs=(self.options, self.config, selected_profile),
         ) as executor:
             with tqdm(total=self.options.population_size) as pbar:
                 for delta in executor.map(
@@ -639,6 +659,10 @@ class Generator:
         
         # Process each time step
         while current_time <= end_time and person.alive:
+            scheduled_death = person.attributes.get('death_time')
+            if scheduled_death is not None and current_time >= scheduled_death:
+                person.record.death(scheduled_death, person.attributes.get('cause_of_death'))
+                break
             # Process each module
             for module_name in self.module_list:
                 module = Module.get_module(module_name)
@@ -646,11 +670,21 @@ class Generator:
                     try:
                         module.process(person, current_time)
                     except Exception:
+                        if self.config.get_bool('generate.fail_on_module_error', False):
+                            raise
                         logger.warning(
                             "Module '%s' raised an exception at time %s",
                             module_name, current_time,
                             exc_info=True,
                         )
+                # A module may record death within this step. Later modules
+                # must not create more care after that terminal event.
+                if not person.alive:
+                    break
+                scheduled_death = person.attributes.get('death_time')
+                if scheduled_death is not None and current_time >= scheduled_death:
+                    person.record.death(scheduled_death, person.attributes.get('cause_of_death'))
+                    break
             
             # Advance time
             current_time += time_step
@@ -662,7 +696,18 @@ class Generator:
                     break
         
         # Finalize record
-        person.finalize_health_record(current_time)
+        scheduled_death = person.attributes.get('death_time')
+        if person.alive and scheduled_death is not None and scheduled_death <= end_time:
+            person.record.death(scheduled_death, person.attributes.get('cause_of_death'))
+        cutoff = min(current_time, end_time)
+        if person.death_date is not None:
+            cutoff = min(cutoff, person.death_date)
+        person.finalize_health_record(cutoff)
+
+        # Model documentation only after all disease simulation has finished,
+        # and before rendering notes or exporting any record-based format.
+        if getattr(self, 'missingness', None) is not None:
+            self.missingness.apply(person)
 
         # Notes are written against the finished record, so that "active at
         # the time of the visit" is resolved from what actually happened
@@ -708,9 +753,19 @@ class Generator:
 _WORKER_GENERATOR: Optional[Generator] = None
 
 
-def _init_worker(options: GeneratorOptions, config: Config) -> None:
+def _init_worker(options: GeneratorOptions, config: Config, export_profile=None) -> None:
     """Build this worker process's Generator once."""
     global _WORKER_GENERATOR
+    if export_profile is not None:
+        # A directly registered profile is not discoverable in a spawned
+        # worker. Carry the parent's resolved definition into each process.
+        from synthea.export import profiles
+        known = {p.code.strip().lower(): p for p in profiles.available()}
+        code = export_profile.code.strip().lower()
+        if code not in known:
+            profiles.register(export_profile)
+        elif known[code] != export_profile:
+            raise ValueError(f'Export profile {code!r} differs between parent and worker')
     _WORKER_GENERATOR = Generator(options, config=config)
 
 

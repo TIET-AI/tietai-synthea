@@ -8,12 +8,95 @@ All notable changes to PySynthea are recorded here. The format follows
 > **Generated data is not covered by the version contract.** Fixing an engine
 > defect changes what the modules produce, so the patients generated from a
 > given seed can differ between any two releases. Pin an exact version when you
-> need a dataset to be reproducible, and record it (see the `manifest` work
-> tracked in issue #74).
+> need a dataset to be reproducible, and preserve its [dataset manifest](docs/dataset-manifests.md).
 
 ---
 
 ## [Unreleased]
+
+## [1.7.0] - 2026-11-30
+
+This minor release adds dataset replay, clinical validation, population
+references and calibration, optional companion media, and controlled data-quality
+scenarios. Existing public commands remain available. Prescription-lifetime and
+death/cutoff fixes can change generated records for the same seed; retain the
+original package version and manifest when reproducing an older dataset.
+
+- Automated population calibration (#56): bounded module declarations,
+  deterministic Gaussian-process search, versioned overlays and independent-seed
+  validation. Reports retain target discrepancies and fail on insufficient data
+  or simulation errors. Overlays and custom modules are archived for replay.
+  Explicit module/directory CLI selection now reaches the generator before loading.
+- Population-quality reports distinguish recorded BMI coverage from current
+  simulated BMI in a separate informational diagnostic. Reference rows expose
+  missing counts, insufficiency reasons and mortality events. Existing reference
+  values, tolerances and clinical-observation gates remain unchanged.
+- Fix prescription lifetimes: attribute-based active-medication conditions now
+  reach stop branches (including sore-throat antibiotics), renewals reuse the
+  active course, and explicit stops can shorten a planned course. Active checks
+  honor simulation time and code systems; administrations remain separate.
+  FHIR requests expose course bounds and remain active until their planned end.
+  Seeded outputs can change; this fixes record semantics without calibrating
+  population targets or inferring adherence from prescriptions.
+- Locale population targets (#55): schema-validated US/Spain references report
+  observed versus expected values, source/licence, time window, sample size and
+  coverage. Measurements distinguish current/recent conditions and prescriptions,
+  per-patient lab/vital summaries and age-specific mortality exposure. Locale
+  defaults are informational; explicit `--targets` retains fail-on-miss behavior.
+  GBD/IHME reference data remain excluded pending redistribution rights.
+- Locale packages can register export profiles through `synthea.profiles` entry
+  points or the Python `register()` API (#138). `--list-profiles` lists installed
+  profiles, and `--profile` accepts their codes. Built-in codes cannot be replaced;
+  existing selection precedence and unknown-config fallback remain unchanged.
+  Workers share the resolved profile, and dataset manifests pin its definition
+  and supplying package for replay. Profile registration alone does not establish
+  conformance to an implementation guide.
+- Fix `python -m synthea.cli --list-locales` starting before its listing function
+  was defined; module and installed-command listing paths now both work.
+- Opt-in care-process missingness (#61): locale-extensible MCAR, MAR and MNAR
+  scenarios remove observations after simulation and before notes/exports.
+  Original values, context and declared mechanisms are retained separately in
+  `truth/missingness/`, with per-rule rates and reproducible rule-file provenance.
+  US and Spain packs include the virtual-visit test scenario. Existing datasets
+  and CSV append mode are rejected for missingness runs to prevent stale values.
+- Offline `synthea validate` (#49) checks FHIR bundles and Bulk NDJSON using
+  versioned, schema-validated YAML rules with locale extensions. JSON reports
+  include provenance, input hashes, severity totals and code coverage. CI requires
+  zero hard violations on 100 seeded patients; contextual clinical warnings are
+  reported separately.
+- Stop simulation work after death, honor scheduled death without core modules,
+  and reconcile care created beyond a death discovered between weekly steps.
+  Finalize encounters at death or the simulation cutoff. These corrections can
+  change seeded outputs, including encounter counts and resource references.
+- Opt-in dirty-data injection (#48) writes separate labelled FHIR collections,
+  exact-rate duplicate registrations, demographic/quantity/timestamp errors and
+  `linkage.csv` for EMPI scoring. Clean exports and simulation are unchanged.
+  Dirty output and its manifest reproduce across workers and dataset replay.
+- Reproducible dataset manifests (#74) record engine/module/locale hashes,
+  runtime versions, resolved seeds, effective options, archived inputs and output
+  checksums. `synthea regenerate` verifies every output byte before publishing to
+  a new directory; `synthea cite` prints a citation with an optional DOI plugin.
+  Replay supports append runs and never repeats FHIR server pushes. Native JSON
+  keys are sorted so equivalent configurations serialize consistently.
+- Optional ECG/WFDB and DICOM Secondary Capture companion stubs (#50), linked
+  to their patient, procedure/ImagingStudy and encounter in FHIR. ECGs use
+  historical heart rate and active atrial fibrillation at procedure time.
+  Install the `companions` extra and enable `exporter.companions.ecg` and/or
+  `exporter.companions.dicom`. Files and FHIR references are deterministic
+  across workers. Companion generation errors fail the run.
+
+### Known limitations
+
+- Population-reference outcomes remain diagnostic. US age-stratified BMI does
+  not yet generalize across independent cohorts (#143); experimental overlays
+  are not installed as locale defaults. Recorded-BMI coverage, prescription
+  discrepancies and mortality sample gaps remain visible.
+- A larger Spain cohort exposes an existing encounter chronology defect (#142):
+  an end state can close a later encounter before its start. It reproduces with
+  default parameters and is reported as a hard error by `synthea validate`.
+- Clinical warnings, synthetic ECG/DICOM stubs and profile registration do not
+  establish clinical or implementation-guide conformance. Live FHIR-server
+  acceptance remains separate work (#41).
 
 ## [1.6.0] - 2026-11-28
 
@@ -988,6 +1071,9 @@ Carried forward and tracked; none is a regression. See the
 Initial packaged release: Python-native Synthea engine, 99 bundled modules,
 FHIR R4 and JSON export, published to PyPI as `tietai-synthea`.
 
+[Unreleased]: https://github.com/TIET-AI/tietai-synthea/compare/v1.7.0...dev
+[1.7.0]: https://github.com/TIET-AI/tietai-synthea/compare/v1.6.0...v1.7.0
+[1.6.0]: https://github.com/TIET-AI/tietai-synthea/compare/v1.5.0...v1.6.0
 [1.4.1]: https://github.com/TIET-AI/tietai-synthea/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/TIET-AI/tietai-synthea/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/TIET-AI/tietai-synthea/compare/v1.2.0...v1.3.0

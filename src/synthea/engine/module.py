@@ -33,6 +33,7 @@ class Module:
     _modules: Dict[str, 'Module'] = {}
     _module_suppliers: Dict[str, Any] = {}
     _primary_keys: Set[str] = set()
+    _calibration_parameters: Dict[str, float] = {}
     
     def __init__(self, name: str):
         """
@@ -121,6 +122,9 @@ class Module:
             
             # Run the state
             completed = state.run(person, now)
+            if not person.alive:
+                person.attributes[current_state_key] = None
+                return True
             if not completed and now < time and isinstance(state, DelayState):
                 # A Delay entered at the rewound time may already be over by
                 # the real one. Only a Delay: running any other waiting state
@@ -201,6 +205,7 @@ class Module:
             path = str(resource_path('modules'))
         cls._modules.clear()
         cls._module_suppliers.clear()
+        cls._primary_keys.clear()
         
         # Load built-in core modules
         cls._load_core_modules()
@@ -286,6 +291,9 @@ class Module:
             try:
                 cls._load_json_module(json_file, module_path)
             except Exception as e:
+                from synthea.engine.calibration_parameters import CalibrationError
+                if isinstance(e, CalibrationError):
+                    raise
                 print(f"Error loading module {json_file}: {e}")
 
     @classmethod
@@ -297,6 +305,9 @@ class Module:
         json_name = definition.get('name', filepath.stem)
 
         patch_key = str(filepath.relative_to(base_path).with_suffix('')).replace(os.sep, '/')
+        if cls._calibration_parameters:
+            from synthea.engine.calibration_parameters import patch_definition
+            definition = patch_definition(patch_key, definition, cls._calibration_parameters)
         patches = cls._state_patches.get(patch_key)
         if patches:
             for state_name, replacement in patches.items():
@@ -386,6 +397,7 @@ class Module:
         cls._modules.clear()
         cls._module_suppliers.clear()
         cls._primary_keys.clear()
+        cls._calibration_parameters = {}
     
     def validate(self) -> List[str]:
         """

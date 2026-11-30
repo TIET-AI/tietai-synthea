@@ -27,6 +27,7 @@ from synthea.world.person import Person
 
 sys.path.insert(0, str(Path(__file__).parent / 'fixtures'))
 from locale_test import PACK as TEST_PACK  # noqa: E402
+from locale_test.profile import PROFILE as TEST_PROFILE  # noqa: E402
 
 REFERENCE_DATE = datetime(2020, 1, 1)
 
@@ -35,8 +36,11 @@ REFERENCE_DATE = datetime(2020, 1, 1)
 def test_pack():
     """The fixture pack, registered for the duration of one test."""
     locale_registry.register(TEST_PACK)
+    from synthea.export import profiles
+    profiles.register(TEST_PROFILE)
     yield TEST_PACK
     locale_registry._registry.pop('test', None)
+    profiles._PROFILES.pop(TEST_PROFILE.code, None)
 
 
 def _person(seed=7, **attributes):
@@ -208,7 +212,7 @@ class TestPluggability:
     def test_conventions_follow_the_pack(self, test_pack):
         assert test_pack.currency == 'EUR'
         assert test_pack.temperature_unit == 'Cel'
-        assert test_pack.export_profile == 'ips'
+        assert test_pack.export_profile == 'test-core'
 
         us = locale_registry.get('us')
         assert us.currency == 'USD'
@@ -338,10 +342,13 @@ class TestReferencePackDeterminism:
     #:
     #: Update these only when generated output is *meant* to change, and say
     #: in the changelog that it did.
+    #: Refreshed for prescription course reuse, working antibiotic stops and
+    #: exported timing bounds. The old wheel reproduces the previous hashes;
+    #: two independent new-wheel runs agree on these corrected outputs.
     EXPECTED = [
-        '624166a9b5d44599571163c442d2994d22a184fc0a09a635d9fdaf2ea92b3d7a',
-        '0ba4b347f9416a309c3f9a13a753ab62c2ccad38cfc9b8be0273afc68eaf0271',
-        '9630fbbcc531268a3aea9024d6193eaa21c7f78eee42a7696e0a8b8df60ac0fa',
+        '7bad447fea087cfc56c6e441584c823a1dcf965f33fc9d7042e86fa8e40fcdae',
+        '62e7c3b36146e6fbb1b1a813bab8dd7c4319bddb417ec8c0c08baada8ba4d48a',
+        'd32f73ca5bd04906ee65bdc54dbeb630bb515fa99502248e00c831843fcaede8',
     ]
 
     def test_the_us_pack_reproduces_the_pre_refactor_export(self, tmp_path):

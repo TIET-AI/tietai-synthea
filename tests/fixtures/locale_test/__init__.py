@@ -66,6 +66,6 @@ PACK = LocalePack(
     race_categories=(),
     ethnicity_categories=(),
     coding=CodingPreferences(additional_condition_systems=('ICD10',)),
-    export_profile='ips',
+    export_profile='test-core',
     temperature_unit='Cel',
 )

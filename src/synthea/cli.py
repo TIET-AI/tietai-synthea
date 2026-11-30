@@ -15,6 +15,30 @@ from synthea.helpers.config import Config
 from synthea.engine.module import Module
 
 
+class _ProfileCode(click.ParamType):
+    name = 'profile'
+
+    def convert(self, value, param, ctx):
+        from synthea.export import profiles
+
+        wanted = str(value).strip().lower()
+        known = [p.code.strip().lower() for p in profiles.available()]
+        if wanted not in known:
+            self.fail(f"Unknown export profile {value!r}. Available: {', '.join(known)}", param, ctx)
+        return wanted
+
+
+def list_available_profiles():
+    from synthea.export import profiles
+
+    installed = profiles.available()
+    click.echo(f'{len(installed)} export profile(s) installed:')
+    for profile in installed:
+        click.echo(f'  {profile.code:<16s} {profile.name}')
+    click.echo(f"Profiles are discovered through '{profiles.ENTRY_POINT_GROUP}'.")
+    click.echo('Select one with --profile or exporter.fhir.profile.')
+
+
 @click.command()
 @click.option('-p', '--population', type=int, default=1,
               help='Number of patients to generate')
@@ -55,9 +79,9 @@ from synthea.engine.module import Module
 @click.option('--locale', type=str, default=None,
               help='Locale pack to generate for (default: us)')
 @click.option('--profile', 'export_profile',
-              type=click.Choice(['us-core', 'ips', 'ehds', 'none']),
+              type=_ProfileCode(),
               default=None,
-              help="FHIR export profile (default: the locale pack's)")
+              help="FHIR export profile (default: the locale pack's); see --list-profiles")
 @click.option('--genomics', is_flag=True,
               help='Also write the synthetic genomics/oncology pack (GO-61) to '
                    '<output>/genomics-oncology-pack/')
@@ -68,9 +92,13 @@ from synthea.engine.module import Module
               help='Accept a changed curated variant table when regenerating the reference pack')
 @click.option('--list-locales', is_flag=True,
               help='List the installed locale packs')
+@click.option('--list-profiles', is_flag=True,
+              help='List the installed FHIR export profiles')
 @click.option('--no-report', is_flag=True, help='Disable the population report')
 @click.option('--targets', type=click.Path(exists=True, dir_okay=False),
               help='YAML population metric bounds; a missed target fails the run')
+@click.option('--calibration-overlay', type=click.Path(exists=True, dir_okay=False),
+              help='Apply a versioned, bounded module-parameter overlay')
 @click.option('--fhir-url', type=str, help='Post one transaction per patient to a FHIR server')
 @click.option('--list-modules', is_flag=True,
               help='List all available modules')
@@ -80,8 +108,8 @@ from synthea.engine.module import Module
 def main(population, seed, clinician_seed, gender, age, module, config, modules_dir,
          output_dir, reference_date, state, city, threads, log_level, only_dead,
          keep_patients, overflow, graphviz, locale, export_profile,
-         genomics, genomics_cohort, regenerate_reference, list_locales, list_modules, version,
-         location, no_report, targets, fhir_url):
+         genomics, genomics_cohort, regenerate_reference, list_locales, list_profiles, list_modules, version,
+         location, no_report, targets, fhir_url, calibration_overlay):
     """
     Synthea Patient Generator
     
@@ -104,6 +132,10 @@ def main(population, seed, clinician_seed, gender, age, module, config, modules_
         click.echo(f"Synthea Python v{__version__}")
         sys.exit(0)
     
+    if list_profiles:
+        list_available_profiles()
+        return
+
     # Handle list locales flag
     if list_locales:
         list_available_locales()
@@ -175,6 +207,10 @@ def main(population, seed, clinician_seed, gender, age, module, config, modules_
         config_obj.set('exporter.report.export', False)
     if targets:
         config_obj.set('exporter.report.targets', targets)
+    if calibration_overlay:
+        config_obj.set('generate.calibration.overlay', calibration_overlay)
+    if modules_dir:
+        config_obj.set('generate.modules.directory', modules_dir)
     if fhir_url:
         config_obj.set('exporter.fhir.server_url', fhir_url)
         config_obj.set('exporter.fhir.server_fail_on_error', True)
@@ -192,9 +228,7 @@ def main(population, seed, clinician_seed, gender, age, module, config, modules_
         config_obj.set('exporter.genomics.regenerate_reference', True)
     
     if module:
-        # Enable only specified modules
-        for mod in Module.get_all_modules():
-            config_obj.set(f'generate.{mod}', mod in module)
+        config_obj.set('generate.modules.enabled', ','.join(module))
     
     # Create and run generator
     click.echo("=" * 50)
@@ -210,10 +244,6 @@ def main(population, seed, clinician_seed, gender, age, module, config, modules_
     try:
         generator = Generator(options, config=config_obj)
 
-        # Override modules directory if specified
-        if modules_dir:
-            Module.load_modules(modules_dir)
-        
         generator.run()
         
     except KeyboardInterrupt:
@@ -427,8 +457,124 @@ cli.add_command(main, name='generate')
 cli.add_command(fetch_data)
 
 
-if __name__ == '__main__':
-    cli()
+@cli.command('calibrate')
+@click.option('--targets', required=True, type=click.Path(exists=True, dir_okay=False))
+@click.option('--modules', required=True, help='Comma-separated simulation modules; diabetes includes disease and care modules.')
+@click.option('--parameters', default=None, help='Comma-separated module.parameter names; default: all declared parameters.')
+@click.option('--initial-overlay', type=click.Path(exists=True, dir_okay=False))
+@click.option('-o', '--output-dir', required=True, type=click.Path(file_okay=False))
+@click.option('-p', '--population', type=click.IntRange(min=1), default=200, show_default=True)
+@click.option('--validation-population', type=click.IntRange(min=1), default=None)
+@click.option('--evaluations', type=click.IntRange(min=1), default=40, show_default=True)
+@click.option('-s', '--seed', type=int, default=56, show_default=True)
+@click.option('--validation-seed', type=int, default=None)
+@click.option('-r', '--reference-date', required=True, type=click.DateTime(formats=['%Y%m%d']))
+@click.option('--locale', default='us', show_default=True)
+@click.option('-a', '--age', default='18-90', show_default=True)
+@click.option('--threads', type=click.IntRange(min=1), default=1, show_default=True)
+@click.option('-c', '--config', type=click.Path(exists=True, dir_okay=False))
+@click.option('-d', '--modules-dir', type=click.Path(exists=True, file_okay=False))
+def calibrate_command(targets, modules, parameters, initial_overlay, output_dir, population,
+                      validation_population, evaluations, seed, validation_seed, reference_date,
+                      locale, age, threads, config, modules_dir):
+    """Fit declared parameters and validate on a separate seeded cohort."""
+    from synthea.engine.calibrate import calibrate
+    options = GeneratorOptions()
+    options.seed, options.population_size = seed, population
+    options.reference_date, options.reference_date_explicit = reference_date, True
+    options.locale, options.threads = locale, threads
+    try:
+        parts = [int(value) for value in age.split('-')]
+        options.min_age, options.max_age = (parts * 2 if len(parts) == 1 else parts)
+        if not 0 <= options.min_age <= options.max_age <= 149:
+            raise ValueError()
+    except ValueError:
+        raise click.BadParameter('Use an age or increasing range between 0 and 149.', param_hint='--age')
+    settings = Config()
+    settings.load(config)
+    if modules_dir:
+        settings.set('generate.modules.directory', modules_dir)
+    split = lambda value: [part.strip() for part in value.split(',') if part.strip()]
+    def progress(iteration, distance, worst):
+        click.echo(f'Evaluation {iteration}: mean squared normalized distance {distance:.6g}; worst target {worst:.4g} tolerances')
+    try:
+        report = calibrate(targets, split(modules), output_dir, options, settings,
+                           evaluations=evaluations, parameters=split(parameters) if parameters else None,
+                           initial_overlay=initial_overlay, validation_seed=validation_seed,
+                           validation_population=validation_population, progress=progress)
+    except (ValueError, OSError) as error:
+        raise click.ClickException(str(error)) from error
+    click.echo(f"{report['status']}: {output_dir}/report.json")
+    if report['status'] != 'converged':
+        raise click.exceptions.Exit(1)
+
+
+@cli.command('regenerate')
+@click.argument('manifest', type=click.Path(exists=True, dir_okay=False))
+@click.option('-o', '--output-dir', type=click.Path(), default=None,
+              help='New output directory (default: <original-directory>-regenerated).')
+@click.option('--threads', type=click.IntRange(min=1), default=None,
+              help='Override worker count without changing the recorded dataset recipe.')
+def regenerate_command(manifest, output_dir, threads):
+    """Reproduce a dataset and verify every output checksum."""
+    from synthea.export.dataset_manifest import regenerate, ManifestError
+    source = Path(manifest).resolve()
+    target = output_dir or str(source.parent.with_name(source.parent.name + '-regenerated'))
+    try:
+        identifier = regenerate(source, target, threads=threads)
+    except (ManifestError, OSError, KeyError, TypeError) as error:
+        raise click.ClickException(str(error)) from error
+    click.echo(f'Verified {identifier}\nRegenerated dataset: {target}')
+
+
+@cli.command('cite')
+@click.argument('manifest', type=click.Path(exists=True, dir_okay=False))
+@click.option('--doi', default=None, help='Include an already registered DOI in the citation.')
+@click.option('--register-doi', default=None, metavar='PROVIDER',
+              help='Explicitly invoke an installed synthea.doi_registrars plugin.')
+def cite_command(manifest, doi, register_doi):
+    """Print a versioned, content-addressed dataset citation."""
+    from synthea.export.dataset_manifest import citation, ManifestError
+    if doi and register_doi:
+        raise click.UsageError('Use either --doi or --register-doi.')
+    try:
+        click.echo(citation(manifest, doi=doi, registrar=register_doi))
+    except (ManifestError, OSError, KeyError, TypeError) as error:
+        raise click.ClickException(str(error)) from error
+
+
+@cli.command('validate')
+@click.argument('output_dir', type=click.Path(exists=True, file_okay=False))
+@click.option('--locale', default=None, help='Locale pack (inferred from the dataset manifest when available).')
+@click.option('--rules', 'rules_files', multiple=True, type=click.Path(exists=True, dir_okay=False), help='Append YAML rules; duplicate IDs are rejected.')
+@click.option('--input-format', type=click.Choice(['auto', 'bundles', 'bulk']), default='auto')
+@click.option('--report', type=click.Path(), default=None, help='Write JSON outside the input directory; otherwise print JSON.')
+@click.option('--max-findings', type=click.IntRange(min=0), default=1000, show_default=True)
+@click.option('--require-patients', type=click.IntRange(min=1), default=None)
+@click.option('--fail-on-warning', is_flag=True, help='Also return a failure exit code for review warnings.')
+def validate_command(output_dir, locale, rules_files, input_format, report, max_findings, require_patients, fail_on_warning):
+    """Check exported FHIR records for data errors and clinical review findings."""
+    import json
+    from synthea.export.plausibility import validate_directory
+    root = Path(output_dir).resolve()
+    destination = Path(report).resolve() if report else None
+    if destination and (destination == root or root in destination.parents):
+        raise click.UsageError('Write the validation report outside the input dataset.')
+    try:
+        result = validate_directory(root, locale, rules_files, input_format, max_findings, require_patients)
+        payload = json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False) + '\n'
+        if destination:
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            with destination.open('w', encoding='utf-8', newline='\n') as stream:
+                stream.write(payload)
+            click.echo(f"{result['status']}: {result['patients']} patients; {result['errors']} errors; {result['warnings']} warnings. Report: {destination}")
+        else:
+            click.echo(payload, nl=False)
+    except (ValueError, OSError) as error:
+        raise click.ClickException(str(error)) from error
+    if result['errors'] or (fail_on_warning and result['warnings']):
+        raise click.exceptions.Exit(1)
+
 
 def list_available_locales():
     """Print the installed locale packs."""
@@ -454,3 +600,7 @@ def list_available_locales():
         "Packs are discovered through the 'synthea.locales' entry point, "
         "so one can ship as a separate package.")
     click.echo("Select one with --locale or generate.locale.")
+
+
+if __name__ == '__main__':
+    cli()

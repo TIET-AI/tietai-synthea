@@ -41,24 +41,42 @@ def bulk_resources(bundle):
 
 class RunOutput:
     def __init__(self, config, base_dir, locale=None):
+        if locale is None:
+            from synthea import locale as registry
+            locale = registry.get(config.get("generate.locale") or "us")
         self.config, self.base_dir, self.locale = config, Path(base_dir), locale
-        self.report = PopulationReport(config)
+        self.report = PopulationReport(config, locale)
         self.bulk = config.get_bool("exporter.fhir.bulk_data", False)
+        self.missingness = None
+        if config.get_bool("generate.missingness.enabled", False):
+            from synthea.export.missingness import MissingnessWriter
+
+            self.missingness = MissingnessWriter(config, self.base_dir, locale)
+        self.dirty = None
+        if config.get_bool("exporter.dirty_data.enabled", False):
+            from synthea.export.dirty_data import DirtyDataInjector
+
+            self.dirty = DirtyDataInjector(config, base_dir, locale)
         self.csv = None
         if config.get_bool("exporter.csv.export", False):
             from synthea.export.csv_exporter import CSVExporter
 
             self.csv = CSVExporter(config)
-        self.enabled = self.report.enabled or self.bulk or self.csv is not None
+        self.enabled = (
+            self.report.enabled or self.bulk or self.csv is not None or self.dirty is not None
+            or self.missingness is not None
+        )
         self.stage = None
         self.previous_bulk = set()
 
     def begin(self):
         if not self.enabled:
             return
-        self.report = PopulationReport(self.config)
+        self.report = PopulationReport(self.config, self.locale)
         self.stage = Path(tempfile.mkdtemp(prefix=".synthea-run-", dir=self.base_dir))
         self.config.set("exporter.run_stage", str(self.stage))
+        if self.dirty:
+            self.dirty.begin()
         # An old success marker must not survive a failed subsequent run.
         if self.bulk:
             manifest = self.base_dir / "fhir" / "bulk" / "manifest.json"
@@ -85,6 +103,11 @@ class RunOutput:
             else:
                 self.begin()
         value = {}
+        if exported and self.missingness:
+            if not hasattr(person, "missingness_truth"):
+                raise ValueError("Missingness-enabled export requires a processed patient")
+            value["missingness_truth"] = person.missingness_truth
+            value["missingness_summary"] = person.missingness_summary
         if self.report.enabled:
             end = self.config.get("exporter.report.reference_date") or getattr(
                 person, "_simulation_end", None
@@ -94,10 +117,16 @@ class RunOutput:
 
                 end = _record_end(person)
             value["summary"] = patient_summary(person, end)
-        if exported and (self.bulk or self.csv):
+            if self.report.reference:
+                value["summary"]["target_samples"] = self.report.reference.sample(person, end)
+            if self.report.physiology_reference:
+                value["summary"]["physiology_samples"] = self.report.physiology_reference.sample(person, end)
+        if exported and (self.bulk or self.csv or self.dirty):
             from synthea.export.fhir import FHIRExporter
 
             bundle = FHIRExporter(self.config, self.base_dir, self.locale).create_bundle(person)
+            if self.dirty:
+                value["dirty_bundle"] = bundle
             if self.bulk:
                 value["resources"] = bulk_resources(bundle)
             if self.csv:
@@ -155,6 +184,10 @@ class RunOutput:
                     self.report.write(self.base_dir, stats, modules)
                 if self.bulk:
                     self._write_bulk(connection)
+                if self.dirty:
+                    self.dirty.write(self.stage)
+                if self.missingness:
+                    self.missingness.write(self.stage)
         finally:
             self.abort()
 

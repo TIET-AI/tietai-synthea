@@ -310,7 +310,19 @@ class LocalePack:
     sets themselves (a `-c` file, or `Config.set`), so precedence is
     bundled < pack < user. Every value should cite its source in the pack."""
 
+    calibration_overlay_file: Optional[str] = None
+    """Versioned module-parameter overlay relative to the pack root; explicit overlay wins."""
+
     # ------------------------------------------------------------------
+
+    validation_rules_file: Optional[str] = None
+    """Optional YAML rules extending the bundled plausibility checks, relative to the pack's resource root."""
+
+    missingness_rules_file: Optional[str] = None
+    """Optional declared observation-missingness scenarios, relative to the pack root."""
+
+    targets_file: Optional[str] = None
+    """Versioned population references, relative to the pack root; reported by default."""
 
     def identifier_for(self, person: 'Person', scheme: IdentifierScheme
                        ) -> Optional[str]:

@@ -209,3 +209,9 @@ print(f"resources at {resources_root()}")
 ```bash
 synthea --list-modules
 ```
+
+## Population target references
+
+The US and Spain reference files added on 30 November 2026 are documented in
+[population target provenance](src/synthea/resources/targets/RESOURCES.md),
+including source periods, licences, transformations and limitations.

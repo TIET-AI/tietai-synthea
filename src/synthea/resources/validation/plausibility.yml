@@ -1,0 +1,73 @@
+schema: tietai.plausibility-rules/v1
+version: '1'
+rules:
+  - id: reference-integrity
+    kind: references
+    severity: error
+    source: https://hl7.org/fhir/R4/references.html
+    rationale: Local references must resolve, and explicit reference types must agree with their targets.
+  - id: life-chronology
+    kind: temporal
+    severity: error
+    source: https://hl7.org/fhir/R4/encounter-definitions.html#Encounter.period
+    rationale: Synthetic care encounters must be ordered and occur between birth and death; this policy does not model postmortem care.
+  - id: medication-indication
+    kind: medication_reason
+    severity: warning
+    source: https://hl7.org/fhir/R4/medicationrequest-definitions.html#MedicationRequest.reasonCode
+    rationale: Every prescription is checked for a documented reason; absent optional documentation does not prove inappropriate prescribing.
+  - id: pregnancy-context
+    kind: sex_code
+    severity: warning
+    resource_types: [Condition, Procedure]
+    system: http://snomed.info/sct
+    codes: ['72892002', '47200007', '198992004', '79586000', '11466000', '445912000']
+    expected_gender: female
+    source: https://hl7.org/fhir/R4/patient.html#gender
+    rationale: Review pregnancy-related records with another administrative gender; this field does not establish reproductive anatomy.
+  - id: prostate-context
+    kind: sex_code
+    severity: warning
+    resource_types: [Condition, Procedure]
+    system: http://snomed.info/sct
+    codes: ['399068003', '65575008']
+    expected_gender: male
+    source: https://hl7.org/fhir/R4/patient.html#gender
+    rationale: Review prostate-related records with another administrative gender; gender does not establish organ inventory.
+  - id: prostate-cancer-age
+    kind: age_code
+    severity: warning
+    resource_types: [Condition]
+    system: http://snomed.info/sct
+    codes: ['399068003']
+    min_age: 40
+    source: https://www.cancer.gov/types/prostate/hp/prostate-genetics-pdq
+    rationale: Prostate cancer is rare below 40, not impossible; this is a review threshold rather than an exclusion rule.
+  - id: oxygen-saturation-fraction
+    kind: quantity
+    severity: error
+    system: http://loinc.org
+    codes: ['2708-6', '59408-5']
+    units: ['%']
+    min: 0
+    max: 100
+    source: https://loinc.org/2708-6
+    rationale: Saturation expressed as a percentage is bounded by zero and one hundred; this is not a normal-reference interval.
+  - id: heart-rate-nonnegative
+    kind: quantity
+    severity: error
+    system: http://loinc.org
+    codes: ['8867-4']
+    units: ['/min']
+    min: 0
+    source: https://loinc.org/8867-4
+    rationale: A count of beats per minute cannot be negative; this rule does not classify tachycardia or bradycardia.
+  - id: glucose-nonnegative
+    kind: quantity
+    severity: error
+    system: http://loinc.org
+    codes: ['2345-7', '2339-0']
+    units: ['mg/dL']
+    min: 0
+    source: https://loinc.org/2345-7
+    rationale: Mass concentration cannot be negative; abnormal positive glucose is not automatically an invalid record.

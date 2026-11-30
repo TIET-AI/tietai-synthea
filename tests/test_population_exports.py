@@ -300,7 +300,9 @@ def test_sequential_and_parallel_outputs_are_identical(tmp_path):
         options.threads = workers
         Generator(options, c).run()
         return {
-            p.relative_to(path).as_posix(): p.read_bytes() for p in path.rglob("*") if p.is_file()
+            p.relative_to(path).as_posix(): p.read_bytes()
+            for p in path.rglob("*")
+            if p.is_file() and p.relative_to(path).as_posix() != "manifest.json"
         }
 
     assert generate(tmp_path / "one", 1) == generate(tmp_path / "two", 2)

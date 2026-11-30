@@ -13,6 +13,13 @@ known limitations of the current engine.
 - **99 top-level disease modules** (256 JSON files including submodules): diabetes, heart disease, COVID-19, cancer, and more
 - **Modular Disease Framework**: JSON-based state machines for conditions
 - **Export Formats**: FHIR R4 bundles, bulk NDJSON, upstream-layout CSV and JSON (C-CDA remains unsupported)
+- **Companion files**: optional linked 12-lead WFDB ECGs and DICOM placeholder images; see [companion stubs](docs/companion-stubs.md)
+- **Reproducible datasets**: per-run manifests, checksum-verified `synthea regenerate` and `synthea cite`; see [dataset manifests](docs/dataset-manifests.md)
+- **Dirty-data testing**: opt-in registration duplicates and structured errors, with EMPI ground-truth linkage; see [dirty data](docs/dirty-data.md)
+- **Clinical plausibility**: `synthea validate <output-dir>` checks chronology, references, medication indications and curated clinical rules; see [validation](docs/plausibility-validation.md) for coverage and severity policy.
+- **Care-process missingness**: optional MCAR/MAR/MNAR observation rules with separate original-value truth and reproducible rate reports; see [missingness scenarios](docs/missingness.md).
+- **Population references**: sourced US/Spain targets with age/sex/region filters, explicit measurement windows, coverage and observed-versus-expected reports; see [population targets](docs/population-targets.md).
+- **Pluggable export profiles**: locale packages can ship `synthea.profiles` entry points; inspect them with `--list-profiles` and select with `--profile`. See [shipping a profile](docs/writing-a-locale-pack.md#shipping-an-export-profile).
 - **Real-World Data**: CDC growth charts, immunization schedules, cost and payer tables, stratified lookup tables (see [RESOURCES.md](RESOURCES.md) for exactly what ships)
 - **Demographics**: names, addresses, identifiers, growth from CDC charts, vital signs and background mortality
 - **Reproducible**: the same seed produces the same population, on one worker or many

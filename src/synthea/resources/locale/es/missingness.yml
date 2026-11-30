@@ -1,0 +1,12 @@
+schema: tietai.missingness-rules/v1
+version: '1'
+rules:
+  - id: virtual-visit
+    mechanism: MAR
+    probability: 1
+    select:
+      categories: [vital-signs]
+    when:
+      encounter_classes: [virtual]
+    source: https://github.com/TIET-AI/tietai-synthea/issues/61
+    rationale: Synthetic test scenario with no documented virtual-visit vital measurements; not an estimated Spanish missingness rate.
