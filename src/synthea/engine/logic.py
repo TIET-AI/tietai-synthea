@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 import operator
 import re
 
-from synthea.world.health_record import Code
+from synthea.world.health_record import Code, Medication
 
 logger = logging.getLogger(__name__)
 
@@ -82,7 +82,7 @@ class Logic:
         elif condition_type == 'Active Condition':
             return Logic._test_active_condition(condition, person)
         elif condition_type == 'Active Medication':
-            return Logic._test_active_medication(condition, person)
+            return Logic._test_active_medication(condition, person, time)
         elif condition_type == 'Active CarePlan':
             return Logic._test_active_careplan(condition, person)
         elif condition_type == 'Active Allergy':
@@ -264,16 +264,16 @@ class Logic:
         return person.record.has_active_condition(_to_code(codes[0]))
     
     @staticmethod
-    def _test_active_medication(condition: Dict[str, Any], person: 'Person') -> bool:
+    def _test_active_medication(condition: Dict[str, Any], person: 'Person', time: datetime) -> bool:
         """Test if a medication is currently active."""
-        if not hasattr(person, 'record'):
+        if getattr(person, 'record', None) is None:
             return False
-        
-        codes = condition.get('codes', [])
-        if not codes:
-            return False
-        
-        return person.record.has_active_medication(_to_code(codes[0]))
+        referenced = condition.get('referenced_by_attribute')
+        if referenced:
+            medication = person.attributes.get(referenced)
+            return isinstance(medication, Medication) and medication.active_at(time)
+        return any(person.record.has_active_medication(_to_code(code), time)
+                   for code in condition.get('codes', []))
     
     @staticmethod
     def _test_active_careplan(condition: Dict[str, Any], person: 'Person') -> bool:

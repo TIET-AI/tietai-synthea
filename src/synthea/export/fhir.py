@@ -909,10 +909,15 @@ class FHIRExporter(PatientExporter):
         return self._medication_request(medication, person)
 
     def _medication_request(self, medication, person) -> Dict[str, Any]:
+        at = (self.config.get('exporter.report.reference_date')
+              or getattr(person, '_simulation_end', None) or _record_end(person))
+        if isinstance(at, str):
+            at = datetime.fromisoformat(at)
+        stopped = medication.end_time is not None and (at is None or medication.end_time <= at)
         resource = {
             "resourceType": "MedicationRequest",
             "id": medication.id,
-            "status": "stopped" if medication.end_time else "active",
+            "status": "stopped" if stopped else "active",
             "intent": "order",
             "medicationCodeableConcept": {
                 "coding": codings(medication.codes)
@@ -930,6 +935,12 @@ class FHIRExporter(PatientExporter):
 
         prescription = getattr(medication, 'prescription', None) or {}
         dosage = self._dosage_instruction(prescription)
+        if medication.end_time:
+            dosage = dosage or {"sequence": 1}
+            dosage.setdefault("timing", {}).setdefault("repeat", {})["boundsPeriod"] = {
+                "start": fhir_datetime(medication.time),
+                "end": fhir_datetime(medication.end_time),
+            }
         if dosage:
             resource["dosageInstruction"] = [dosage]
 
