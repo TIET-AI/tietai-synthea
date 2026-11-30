@@ -1,0 +1,371 @@
+schema: tietai.population-targets/v1
+version: '2026-11-30'
+locale: us
+targets:
+- id: us-diabetes-adults
+  label: 'Diagnosed diabetes: adults'
+  metric: condition_prevalence
+  stratification:
+    min_age: 20
+  selector:
+    system: http://snomed.info/sct
+    codes:
+    - '44054006'
+    - '46635009'
+    - '73211009'
+  window_days: null
+  value: 0.113
+  unit: proportion
+  tolerance:
+    type: absolute
+    value: 0.05
+    rationale: Engineering screening tolerance of five percentage points, not a survey confidence interval
+      or a calibrated guarantee.
+  definition: Living patients ever diagnosed with non-gestational type 1/type 2 or unspecified diabetes
+    by the reference date; each patient counted once.
+  limitations: Recorded diagnosis is a proxy for self-reported prior diagnosis. Code list is explicit,
+    not a complete SNOMED subsumption set. Source covers the civilian noninstitutionalized population;
+    generated cohorts are not survey-weighted.
+  source:
+    title: NHANES diagnosed diabetes prevalence
+    publisher: CDC/NCHS
+    url: https://www.cdc.gov/nchs/products/databriefs/db516.htm
+    reference_period: August 2021–August 2023
+    accessed: '2026-11-30'
+    licence: Public domain (US federal government statistics)
+    licence_url: https://www.cdc.gov/other/agencymaterials.html
+    table: Tables 1 and 2; crude estimates, not age adjusted
+- id: us-diabetes-20-39
+  label: 'Diagnosed diabetes: 20-39'
+  metric: condition_prevalence
+  stratification:
+    min_age: 20
+    max_age: 39
+  selector:
+    system: http://snomed.info/sct
+    codes:
+    - '44054006'
+    - '46635009'
+    - '73211009'
+  window_days: null
+  value: 0.022
+  unit: proportion
+  tolerance:
+    type: absolute
+    value: 0.05
+    rationale: Engineering screening tolerance of five percentage points, not a survey confidence interval
+      or a calibrated guarantee.
+  definition: Living patients ever diagnosed with non-gestational type 1/type 2 or unspecified diabetes
+    by the reference date; each patient counted once.
+  limitations: Recorded diagnosis is a proxy for self-reported prior diagnosis. Code list is explicit,
+    not a complete SNOMED subsumption set. Source covers the civilian noninstitutionalized population;
+    generated cohorts are not survey-weighted.
+  source:
+    title: NHANES diagnosed diabetes prevalence
+    publisher: CDC/NCHS
+    url: https://www.cdc.gov/nchs/products/databriefs/db516.htm
+    reference_period: August 2021–August 2023
+    accessed: '2026-11-30'
+    licence: Public domain (US federal government statistics)
+    licence_url: https://www.cdc.gov/other/agencymaterials.html
+    table: Tables 1 and 2; crude estimates, not age adjusted
+- id: us-diabetes-40-59
+  label: 'Diagnosed diabetes: 40-59'
+  metric: condition_prevalence
+  stratification:
+    min_age: 40
+    max_age: 59
+  selector:
+    system: http://snomed.info/sct
+    codes:
+    - '44054006'
+    - '46635009'
+    - '73211009'
+  window_days: null
+  value: 0.121
+  unit: proportion
+  tolerance:
+    type: absolute
+    value: 0.05
+    rationale: Engineering screening tolerance of five percentage points, not a survey confidence interval
+      or a calibrated guarantee.
+  definition: Living patients ever diagnosed with non-gestational type 1/type 2 or unspecified diabetes
+    by the reference date; each patient counted once.
+  limitations: Recorded diagnosis is a proxy for self-reported prior diagnosis. Code list is explicit,
+    not a complete SNOMED subsumption set. Source covers the civilian noninstitutionalized population;
+    generated cohorts are not survey-weighted.
+  source:
+    title: NHANES diagnosed diabetes prevalence
+    publisher: CDC/NCHS
+    url: https://www.cdc.gov/nchs/products/databriefs/db516.htm
+    reference_period: August 2021–August 2023
+    accessed: '2026-11-30'
+    licence: Public domain (US federal government statistics)
+    licence_url: https://www.cdc.gov/other/agencymaterials.html
+    table: Tables 1 and 2; crude estimates, not age adjusted
+- id: us-diabetes-60-plus
+  label: 'Diagnosed diabetes: 60-plus'
+  metric: condition_prevalence
+  stratification:
+    min_age: 60
+  selector:
+    system: http://snomed.info/sct
+    codes:
+    - '44054006'
+    - '46635009'
+    - '73211009'
+  window_days: null
+  value: 0.205
+  unit: proportion
+  tolerance:
+    type: absolute
+    value: 0.05
+    rationale: Engineering screening tolerance of five percentage points, not a survey confidence interval
+      or a calibrated guarantee.
+  definition: Living patients ever diagnosed with non-gestational type 1/type 2 or unspecified diabetes
+    by the reference date; each patient counted once.
+  limitations: Recorded diagnosis is a proxy for self-reported prior diagnosis. Code list is explicit,
+    not a complete SNOMED subsumption set. Source covers the civilian noninstitutionalized population;
+    generated cohorts are not survey-weighted.
+  source:
+    title: NHANES diagnosed diabetes prevalence
+    publisher: CDC/NCHS
+    url: https://www.cdc.gov/nchs/products/databriefs/db516.htm
+    reference_period: August 2021–August 2023
+    accessed: '2026-11-30'
+    licence: Public domain (US federal government statistics)
+    licence_url: https://www.cdc.gov/other/agencymaterials.html
+    table: Tables 1 and 2; crude estimates, not age adjusted
+- id: us-obesity-20-39
+  label: 'BMI at least 30: 20-39'
+  metric: observation_fraction
+  stratification:
+    min_age: 20
+    max_age: 39
+  selector:
+    system: http://loinc.org
+    codes:
+    - 39156-5
+  window_days: 365
+  observation_unit: kg/m2
+  threshold:
+    min: 30
+  value: 0.355
+  unit: proportion
+  tolerance:
+    type: absolute
+    value: 0.05
+    rationale: Engineering screening tolerance of five percentage points, not a survey confidence interval
+      or a calibrated guarantee.
+  definition: Share with BMI >= 30 kg/m2 using each living patient's latest numeric BMI in the preceding
+    365 days.
+  limitations: A recent clinical BMI is a proxy for NHANES examination measurement. Missing or differently
+    labelled units are excluded and coverage is reported; pregnant patients are not separately identified.
+  source:
+    title: NHANES adult obesity prevalence
+    publisher: CDC/NCHS
+    url: https://www.cdc.gov/nchs/products/databriefs/db508.htm
+    reference_period: August 2021–August 2023
+    accessed: '2026-11-30'
+    licence: Public domain (US federal government statistics)
+    licence_url: https://www.cdc.gov/other/agencymaterials.html
+    table: Table 1; crude estimates
+- id: us-obesity-40-59
+  label: 'BMI at least 30: 40-59'
+  metric: observation_fraction
+  stratification:
+    min_age: 40
+    max_age: 59
+  selector:
+    system: http://loinc.org
+    codes:
+    - 39156-5
+  window_days: 365
+  observation_unit: kg/m2
+  threshold:
+    min: 30
+  value: 0.464
+  unit: proportion
+  tolerance:
+    type: absolute
+    value: 0.05
+    rationale: Engineering screening tolerance of five percentage points, not a survey confidence interval
+      or a calibrated guarantee.
+  definition: Share with BMI >= 30 kg/m2 using each living patient's latest numeric BMI in the preceding
+    365 days.
+  limitations: A recent clinical BMI is a proxy for NHANES examination measurement. Missing or differently
+    labelled units are excluded and coverage is reported; pregnant patients are not separately identified.
+  source:
+    title: NHANES adult obesity prevalence
+    publisher: CDC/NCHS
+    url: https://www.cdc.gov/nchs/products/databriefs/db508.htm
+    reference_period: August 2021–August 2023
+    accessed: '2026-11-30'
+    licence: Public domain (US federal government statistics)
+    licence_url: https://www.cdc.gov/other/agencymaterials.html
+    table: Table 1; crude estimates
+- id: us-obesity-60-plus
+  label: 'BMI at least 30: 60-plus'
+  metric: observation_fraction
+  stratification:
+    min_age: 60
+  selector:
+    system: http://loinc.org
+    codes:
+    - 39156-5
+  window_days: 365
+  observation_unit: kg/m2
+  threshold:
+    min: 30
+  value: 0.389
+  unit: proportion
+  tolerance:
+    type: absolute
+    value: 0.05
+    rationale: Engineering screening tolerance of five percentage points, not a survey confidence interval
+      or a calibrated guarantee.
+  definition: Share with BMI >= 30 kg/m2 using each living patient's latest numeric BMI in the preceding
+    365 days.
+  limitations: A recent clinical BMI is a proxy for NHANES examination measurement. Missing or differently
+    labelled units are excluded and coverage is reported; pregnant patients are not separately identified.
+  source:
+    title: NHANES adult obesity prevalence
+    publisher: CDC/NCHS
+    url: https://www.cdc.gov/nchs/products/databriefs/db508.htm
+    reference_period: August 2021–August 2023
+    accessed: '2026-11-30'
+    licence: Public domain (US federal government statistics)
+    licence_url: https://www.cdc.gov/other/agencymaterials.html
+    table: Table 1; crude estimates
+- id: us-prescriptions-all
+  label: 'Recent prescribed medication: all'
+  metric: medication_prevalence
+  stratification: {}
+  window_days: 30
+  value: 0.458
+  unit: proportion
+  tolerance:
+    type: absolute
+    value: 0.05
+    rationale: Engineering screening tolerance of five percentage points, not a survey confidence interval
+      or a calibrated guarantee.
+  definition: Living patients with at least one prescription overlapping the preceding 30 days. Administrations
+    alone do not count.
+  limitations: Prescription availability is a proxy for reported use; it does not establish ingestion
+    or adherence.
+  source:
+    title: NHANES prescription drug use
+    publisher: CDC/NCHS
+    url: https://www.cdc.gov/nchs/products/databriefs/db334.htm
+    reference_period: 2015–2016
+    accessed: '2026-11-30'
+    licence: Public domain (US federal government statistics)
+    licence_url: https://www.cdc.gov/other/agencymaterials.html
+    table: Figure 1
+- id: us-prescriptions-0-11
+  label: 'Recent prescribed medication: 0-11'
+  metric: medication_prevalence
+  stratification:
+    min_age: 0
+    max_age: 11
+  window_days: 30
+  value: 0.18
+  unit: proportion
+  tolerance:
+    type: absolute
+    value: 0.05
+    rationale: Engineering screening tolerance of five percentage points, not a survey confidence interval
+      or a calibrated guarantee.
+  definition: Living patients with at least one prescription overlapping the preceding 30 days. Administrations
+    alone do not count.
+  limitations: Prescription availability is a proxy for reported use; it does not establish ingestion
+    or adherence.
+  source:
+    title: NHANES prescription drug use
+    publisher: CDC/NCHS
+    url: https://www.cdc.gov/nchs/products/databriefs/db334.htm
+    reference_period: 2015–2016
+    accessed: '2026-11-30'
+    licence: Public domain (US federal government statistics)
+    licence_url: https://www.cdc.gov/other/agencymaterials.html
+    table: Figure 1
+- id: us-prescriptions-60-plus
+  label: 'Recent prescribed medication: 60-plus'
+  metric: medication_prevalence
+  stratification:
+    min_age: 60
+  window_days: 30
+  value: 0.85
+  unit: proportion
+  tolerance:
+    type: absolute
+    value: 0.05
+    rationale: Engineering screening tolerance of five percentage points, not a survey confidence interval
+      or a calibrated guarantee.
+  definition: Living patients with at least one prescription overlapping the preceding 30 days. Administrations
+    alone do not count.
+  limitations: Prescription availability is a proxy for reported use; it does not establish ingestion
+    or adherence.
+  source:
+    title: NHANES prescription drug use
+    publisher: CDC/NCHS
+    url: https://www.cdc.gov/nchs/products/databriefs/db334.htm
+    reference_period: 2015–2016
+    accessed: '2026-11-30'
+    licence: Public domain (US federal government statistics)
+    licence_url: https://www.cdc.gov/other/agencymaterials.html
+    table: Figure 1
+- id: us-mortality-age-65
+  label: Mortality at attained age 65
+  metric: mortality_rate
+  stratification:
+    min_age: 65
+    max_age: 65
+  window_days: 365
+  value: 0.014320080430343858
+  unit: 1/year
+  tolerance:
+    type: absolute
+    value: 0.02
+    rationale: Two deaths per 100 person-years screening allowance; rare-event uncertainty requires much
+      larger cohorts for calibration.
+  definition: Deaths divided by person-years within the preceding 365 days and exact birthday interval
+    [x,x+1). Reference is CDC Table 1 dx/Lx, not qx.
+  limitations: Selected survivor-only or death-only cohorts are biased for mortality. Compare representative
+    cohorts at the source period; this check does not estimate life expectancy.
+  source:
+    title: United States Life Tables, 2022
+    publisher: CDC/NCHS
+    url: https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/NVSR/74-02/Table01.xlsx
+    reference_period: '2022'
+    accessed: '2026-11-30'
+    licence: Public domain (US federal government statistics)
+    licence_url: https://www.cdc.gov/other/agencymaterials.html
+    table: Table 1, age 65–66; dx divided by Lx
+- id: us-mortality-age-75
+  label: Mortality at attained age 75
+  metric: mortality_rate
+  stratification:
+    min_age: 75
+    max_age: 75
+  window_days: 365
+  value: 0.030938065415496426
+  unit: 1/year
+  tolerance:
+    type: absolute
+    value: 0.02
+    rationale: Two deaths per 100 person-years screening allowance; rare-event uncertainty requires much
+      larger cohorts for calibration.
+  definition: Deaths divided by person-years within the preceding 365 days and exact birthday interval
+    [x,x+1). Reference is CDC Table 1 dx/Lx, not qx.
+  limitations: Selected survivor-only or death-only cohorts are biased for mortality. Compare representative
+    cohorts at the source period; this check does not estimate life expectancy.
+  source:
+    title: United States Life Tables, 2022
+    publisher: CDC/NCHS
+    url: https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/NVSR/74-02/Table01.xlsx
+    reference_period: '2022'
+    accessed: '2026-11-30'
+    licence: Public domain (US federal government statistics)
+    licence_url: https://www.cdc.gov/other/agencymaterials.html
+    table: Table 1, age 75–76; dx divided by Lx

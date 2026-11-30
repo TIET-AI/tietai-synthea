@@ -14,6 +14,19 @@ All notable changes to PySynthea are recorded here. The format follows
 
 ## [Unreleased]
 
+- Fix prescription lifetimes: attribute-based active-medication conditions now
+  reach stop branches (including sore-throat antibiotics), renewals reuse the
+  active course, and explicit stops can shorten a planned course. Active checks
+  honor simulation time and code systems; administrations remain separate.
+  FHIR requests expose course bounds and remain active until their planned end.
+  Seeded outputs can change; this fixes record semantics without calibrating
+  population targets or inferring adherence from prescriptions.
+- Locale population targets (#55): schema-validated US/Spain references report
+  observed versus expected values, source/licence, time window, sample size and
+  coverage. Measurements distinguish current/recent conditions and prescriptions,
+  per-patient lab/vital summaries and age-specific mortality exposure. Locale
+  defaults are informational; explicit `--targets` retains fail-on-miss behavior.
+  GBD/IHME reference data remain excluded pending redistribution rights.
 - Locale packages can register export profiles through `synthea.profiles` entry
   points or the Python `register()` API (#138). `--list-profiles` lists installed
   profiles, and `--profile` accepts their codes. Built-in codes cannot be replaced;

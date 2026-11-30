@@ -54,6 +54,13 @@ xx = "synthea_locale_xx:PACK"
 Then `synthea --list-locales` will show it, and `synthea --locale xx` will use
 it. The entry point may point at a `LocalePack` or at a callable returning one.
 
+## Shipping population targets
+
+Packs may also set `targets_file='targets.yml'` to ship sourced population
+references. Files resolve from the pack's own resource root and are validated
+before generation. See [population targets](population-targets.md) for the
+schema, metric definitions, provenance and reporting policy.
+
 ## Shipping an export profile
 
 A pack can ship its own `ExportProfile` without a core change. For example,
