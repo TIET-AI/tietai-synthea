@@ -11,8 +11,9 @@ synthea -p 1000 -s 55 -r 20200701 --locale es -o output/es
 ```
 
 Locale defaults are **informational**. A discrepancy does not prevent writing a
-dataset or its manifest. This feature measures gaps; it does not calibrate
-modules (#56), establish representativeness, or provide the scorecard (#64).
+dataset or its manifest. This feature measures gaps; parameter fitting is an
+explicit [calibration command](calibration.md). Neither establishes
+representativeness or provides the scorecard (#64).
 Every target has a Boolean `passed`; insufficient data sets it to false, with
 an explicit status instead of interpreting an empty denominator as zero.
 

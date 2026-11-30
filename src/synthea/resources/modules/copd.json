@@ -1260,5 +1260,28 @@
       "reason": "colorectal_cancer"
     }
   },
-  "gmf_version": 1
+  "gmf_version": 1,
+  "calibration": {
+    "parameters": {
+      "incidence_scale": {
+        "mode": "scale",
+        "paths": [
+          "/states/Potential_COPD_Nonsmoker/complex_transition/1/distributions/0/distribution",
+          "/states/Potential_COPD_Nonsmoker/complex_transition/1/distributions/1/distribution",
+          "/states/Potential_COPD_Smoker/complex_transition/0/distributions/0/distribution",
+          "/states/Potential_COPD_Smoker/complex_transition/0/distributions/1/distribution",
+          "/states/Potential_COPD_Smoker/complex_transition/1/distributions/0/distribution",
+          "/states/Potential_COPD_Smoker/complex_transition/1/distributions/1/distribution",
+          "/states/Potential_COPD_Smoker/complex_transition/2/distributions/0/distribution",
+          "/states/Potential_COPD_Smoker/complex_transition/2/distributions/1/distribution"
+        ],
+        "bounds": [
+          0.1,
+          5.0
+        ],
+        "initial": 1.0,
+        "description": "Scale annual COPD incidence, retaining smoking/SES and subtype ratios."
+      }
+    }
+  }
 }

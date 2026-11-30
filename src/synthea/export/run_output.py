@@ -119,6 +119,8 @@ class RunOutput:
             value["summary"] = patient_summary(person, end)
             if self.report.reference:
                 value["summary"]["target_samples"] = self.report.reference.sample(person, end)
+            if self.report.physiology_reference:
+                value["summary"]["physiology_samples"] = self.report.physiology_reference.sample(person, end)
         if exported and (self.bulk or self.csv or self.dirty):
             from synthea.export.fhir import FHIRExporter
 

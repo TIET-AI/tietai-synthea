@@ -1,0 +1,40 @@
+schema: tietai.population-targets/v1
+version: '2026-11-30'
+locale: es
+targets:
+- id: es-obesity-adults-simulated
+  label: Adult BMI at least 30
+  metric: observation_fraction
+  stratification:
+    min_age: 18
+  selector:
+    system: http://loinc.org
+    codes:
+    - 39156-5
+  window_days: 7
+  observation_unit: kg/m2
+  threshold:
+    min: 30
+  value: 0.16
+  unit: proportion
+  tolerance:
+    type: absolute
+    value: 0.05
+    rationale: Engineering screening tolerance of five percentage points, not a survey
+      confidence interval or a calibrated guarantee.
+  definition: Current simulated BMI updated within seven days; not a recorded measurement.
+    Share of living adults with BMI >= 30 kg/m2, using the latest numeric value in
+    the preceding 365 days.
+  limitations: EESE BMI is based on self-reported height/weight, unlike clinical observations;
+    measurement and geographic selection biases can affect comparison.
+  source:
+    title: Encuesta Europea de Salud en España 2020
+    publisher: INE / Ministerio de Sanidad (SNS)
+    url: https://www.ine.es/prensa/eese_2020.pdf
+    reference_period: July 2019–July 2020
+    accessed: '2026-11-30'
+    licence: CC-BY-4.0
+    licence_url: https://www.ine.es/aviso_legal/
+    table: Pages 2, 5 and 6
+  measurement_basis: simulated
+  vital_sign: Body Mass Index

@@ -317,9 +317,11 @@ class Generator:
         
         # Optional state-level patches (cohort enrichment); none by default.
         Module.set_state_patches(self._load_module_patches())
+        from synthea.engine.calibration_parameters import prepare_overlay
+        Module._calibration_parameters = prepare_overlay(self.config, self.locale)
 
         # Load modules from default location
-        self.modules = Module.load_modules()
+        self.modules = Module.load_modules(self.config.get('generate.modules.directory'))
 
         # Get list of modules to use
         self.module_list = self._get_module_list()
@@ -668,6 +670,8 @@ class Generator:
                     try:
                         module.process(person, current_time)
                     except Exception:
+                        if self.config.get_bool('generate.fail_on_module_error', False):
+                            raise
                         logger.warning(
                             "Module '%s' raised an exception at time %s",
                             module_name, current_time,

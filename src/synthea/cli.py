@@ -97,6 +97,8 @@ def list_available_profiles():
 @click.option('--no-report', is_flag=True, help='Disable the population report')
 @click.option('--targets', type=click.Path(exists=True, dir_okay=False),
               help='YAML population metric bounds; a missed target fails the run')
+@click.option('--calibration-overlay', type=click.Path(exists=True, dir_okay=False),
+              help='Apply a versioned, bounded module-parameter overlay')
 @click.option('--fhir-url', type=str, help='Post one transaction per patient to a FHIR server')
 @click.option('--list-modules', is_flag=True,
               help='List all available modules')
@@ -107,7 +109,7 @@ def main(population, seed, clinician_seed, gender, age, module, config, modules_
          output_dir, reference_date, state, city, threads, log_level, only_dead,
          keep_patients, overflow, graphviz, locale, export_profile,
          genomics, genomics_cohort, regenerate_reference, list_locales, list_profiles, list_modules, version,
-         location, no_report, targets, fhir_url):
+         location, no_report, targets, fhir_url, calibration_overlay):
     """
     Synthea Patient Generator
     
@@ -205,6 +207,10 @@ def main(population, seed, clinician_seed, gender, age, module, config, modules_
         config_obj.set('exporter.report.export', False)
     if targets:
         config_obj.set('exporter.report.targets', targets)
+    if calibration_overlay:
+        config_obj.set('generate.calibration.overlay', calibration_overlay)
+    if modules_dir:
+        config_obj.set('generate.modules.directory', modules_dir)
     if fhir_url:
         config_obj.set('exporter.fhir.server_url', fhir_url)
         config_obj.set('exporter.fhir.server_fail_on_error', True)
@@ -222,9 +228,7 @@ def main(population, seed, clinician_seed, gender, age, module, config, modules_
         config_obj.set('exporter.genomics.regenerate_reference', True)
     
     if module:
-        # Enable only specified modules
-        for mod in Module.get_all_modules():
-            config_obj.set(f'generate.{mod}', mod in module)
+        config_obj.set('generate.modules.enabled', ','.join(module))
     
     # Create and run generator
     click.echo("=" * 50)
@@ -240,10 +244,6 @@ def main(population, seed, clinician_seed, gender, age, module, config, modules_
     try:
         generator = Generator(options, config=config_obj)
 
-        # Override modules directory if specified
-        if modules_dir:
-            Module.load_modules(modules_dir)
-        
         generator.run()
         
     except KeyboardInterrupt:
@@ -455,6 +455,58 @@ def cli():
 
 cli.add_command(main, name='generate')
 cli.add_command(fetch_data)
+
+
+@cli.command('calibrate')
+@click.option('--targets', required=True, type=click.Path(exists=True, dir_okay=False))
+@click.option('--modules', required=True, help='Comma-separated simulation modules; diabetes includes disease and care modules.')
+@click.option('--parameters', default=None, help='Comma-separated module.parameter names; default: all declared parameters.')
+@click.option('--initial-overlay', type=click.Path(exists=True, dir_okay=False))
+@click.option('-o', '--output-dir', required=True, type=click.Path(file_okay=False))
+@click.option('-p', '--population', type=click.IntRange(min=1), default=200, show_default=True)
+@click.option('--validation-population', type=click.IntRange(min=1), default=None)
+@click.option('--evaluations', type=click.IntRange(min=1), default=40, show_default=True)
+@click.option('-s', '--seed', type=int, default=56, show_default=True)
+@click.option('--validation-seed', type=int, default=None)
+@click.option('-r', '--reference-date', required=True, type=click.DateTime(formats=['%Y%m%d']))
+@click.option('--locale', default='us', show_default=True)
+@click.option('-a', '--age', default='18-90', show_default=True)
+@click.option('--threads', type=click.IntRange(min=1), default=1, show_default=True)
+@click.option('-c', '--config', type=click.Path(exists=True, dir_okay=False))
+@click.option('-d', '--modules-dir', type=click.Path(exists=True, file_okay=False))
+def calibrate_command(targets, modules, parameters, initial_overlay, output_dir, population,
+                      validation_population, evaluations, seed, validation_seed, reference_date,
+                      locale, age, threads, config, modules_dir):
+    """Fit declared parameters and validate on a separate seeded cohort."""
+    from synthea.engine.calibrate import calibrate
+    options = GeneratorOptions()
+    options.seed, options.population_size = seed, population
+    options.reference_date, options.reference_date_explicit = reference_date, True
+    options.locale, options.threads = locale, threads
+    try:
+        parts = [int(value) for value in age.split('-')]
+        options.min_age, options.max_age = (parts * 2 if len(parts) == 1 else parts)
+        if not 0 <= options.min_age <= options.max_age <= 149:
+            raise ValueError()
+    except ValueError:
+        raise click.BadParameter('Use an age or increasing range between 0 and 149.', param_hint='--age')
+    settings = Config()
+    settings.load(config)
+    if modules_dir:
+        settings.set('generate.modules.directory', modules_dir)
+    split = lambda value: [part.strip() for part in value.split(',') if part.strip()]
+    def progress(iteration, distance, worst):
+        click.echo(f'Evaluation {iteration}: mean squared normalized distance {distance:.6g}; worst target {worst:.4g} tolerances')
+    try:
+        report = calibrate(targets, split(modules), output_dir, options, settings,
+                           evaluations=evaluations, parameters=split(parameters) if parameters else None,
+                           initial_overlay=initial_overlay, validation_seed=validation_seed,
+                           validation_population=validation_population, progress=progress)
+    except (ValueError, OSError) as error:
+        raise click.ClickException(str(error)) from error
+    click.echo(f"{report['status']}: {output_dir}/report.json")
+    if report['status'] != 'converged':
+        raise click.exceptions.Exit(1)
 
 
 @cli.command('regenerate')

@@ -1,0 +1,104 @@
+schema: tietai.population-targets/v1
+version: '2026-11-30'
+locale: us
+targets:
+- id: us-diabetes-adults
+  label: 'Diagnosed diabetes: adults'
+  metric: condition_prevalence
+  stratification:
+    min_age: 20
+  selector:
+    system: http://snomed.info/sct
+    codes:
+    - '44054006'
+    - '46635009'
+    - '73211009'
+  window_days: null
+  value: 0.113
+  unit: proportion
+  tolerance:
+    type: absolute
+    value: 0.05
+    rationale: Engineering screening tolerance of five percentage points, not a survey
+      confidence interval or a calibrated guarantee.
+  definition: Living patients ever diagnosed with non-gestational type 1/type 2 or
+    unspecified diabetes by the reference date; each patient counted once.
+  limitations: Recorded diagnosis is a proxy for self-reported prior diagnosis. Code
+    list is explicit, not a complete SNOMED subsumption set. Source covers the civilian
+    noninstitutionalized population; generated cohorts are not survey-weighted.
+  source:
+    title: NHANES diagnosed diabetes prevalence
+    publisher: CDC/NCHS
+    url: https://www.cdc.gov/nchs/products/databriefs/db516.htm
+    reference_period: August 2021–August 2023
+    accessed: '2026-11-30'
+    licence: Public domain (US federal government statistics)
+    licence_url: https://www.cdc.gov/other/agencymaterials.html
+    table: Tables 1 and 2; crude estimates, not age adjusted
+- id: us-hypertension-adults
+  label: 'Diagnosed hypertension: adults'
+  metric: condition_prevalence
+  stratification:
+    min_age: 18
+  selector:
+    system: http://snomed.info/sct
+    codes:
+    - '59621000'
+    - '38341003'
+  window_days: 365
+  value: 0.276
+  unit: proportion
+  tolerance:
+    type: absolute
+    value: 0.05
+    rationale: Engineering screening tolerance of five percentage points, not a survey
+      confidence interval or a calibrated guarantee.
+  definition: Living adults with a hypertension diagnosis overlapping the preceding
+    year.
+  limitations: Recorded diagnoses proxy NHIS reports of hypertension or prescribed
+    hypertension medication in the past year. Civilian noninstitutionalized population;
+    generated records are not survey-weighted.
+  source:
+    title: 'NHIS 2023 early release: diagnosed hypertension'
+    publisher: CDC/NCHS
+    url: https://www.cdc.gov/nchs/data/nhis/earlyrelease/earlyrelease202405.pdf
+    reference_period: '2023'
+    accessed: '2026-11-30'
+    licence: Public domain (US federal government statistics)
+    licence_url: https://www.cdc.gov/other/agencymaterials.html
+    table: Table 1, annual estimate; footnote 4. Early-release estimate before final
+      editing and weighting.
+- id: us-copd-45-54
+  label: 'Diagnosed COPD: ages 45-54'
+  metric: condition_prevalence
+  stratification:
+    min_age: 45
+    max_age: 54
+  selector:
+    system: http://snomed.info/sct
+    codes:
+    - '185086009'
+    - '87433001'
+    - '13645005'
+  window_days: null
+  value: 0.029
+  unit: proportion
+  tolerance:
+    type: absolute
+    value: 0.02
+    rationale: Engineering screening tolerance of two percentage points for a rare
+      diagnosis; not a survey confidence interval or fidelity guarantee.
+  definition: Living adults age 45-54 ever diagnosed with COPD, chronic obstructive
+    bronchitis or emphysema.
+  limitations: Recorded diagnosis is a proxy for self-reported diagnosis. Uses the
+    age-specific unadjusted estimate, not the age-adjusted all-adult total. National
+    civilian noninstitutionalized population.
+  source:
+    title: NHIS 2023 diagnosed COPD by age
+    publisher: CDC/NCHS
+    url: https://www.cdc.gov/nchs/products/databriefs/db529.htm
+    reference_period: '2023'
+    accessed: '2026-11-30'
+    licence: Public domain (US federal government statistics)
+    licence_url: https://www.cdc.gov/other/agencymaterials.html
+    table: Figure 1 data table, age 45-54; age-specific estimates are not age adjusted.
