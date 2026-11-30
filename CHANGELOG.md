@@ -14,6 +14,14 @@ All notable changes to PySynthea are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-11-30
+
+This minor release adds dataset replay, clinical validation, population
+references and calibration, optional companion media, and controlled data-quality
+scenarios. Existing public commands remain available. Prescription-lifetime and
+death/cutoff fixes can change generated records for the same seed; retain the
+original package version and manifest when reproducing an older dataset.
+
 - Automated population calibration (#56): bounded module declarations,
   deterministic Gaussian-process search, versioned overlays and independent-seed
   validation. Reports retain target discrepancies and fail on insufficient data
@@ -76,6 +84,19 @@ All notable changes to PySynthea are recorded here. The format follows
   Install the `companions` extra and enable `exporter.companions.ecg` and/or
   `exporter.companions.dicom`. Files and FHIR references are deterministic
   across workers. Companion generation errors fail the run.
+
+### Known limitations
+
+- Population-reference outcomes remain diagnostic. US age-stratified BMI does
+  not yet generalize across independent cohorts (#143); experimental overlays
+  are not installed as locale defaults. Recorded-BMI coverage, prescription
+  discrepancies and mortality sample gaps remain visible.
+- A larger Spain cohort exposes an existing encounter chronology defect (#142):
+  an end state can close a later encounter before its start. It reproduces with
+  default parameters and is reported as a hard error by `synthea validate`.
+- Clinical warnings, synthetic ECG/DICOM stubs and profile registration do not
+  establish clinical or implementation-guide conformance. Live FHIR-server
+  acceptance remains separate work (#41).
 
 ## [1.6.0] - 2026-11-28
 
@@ -1050,6 +1071,9 @@ Carried forward and tracked; none is a regression. See the
 Initial packaged release: Python-native Synthea engine, 99 bundled modules,
 FHIR R4 and JSON export, published to PyPI as `tietai-synthea`.
 
+[Unreleased]: https://github.com/TIET-AI/tietai-synthea/compare/v1.7.0...dev
+[1.7.0]: https://github.com/TIET-AI/tietai-synthea/compare/v1.6.0...v1.7.0
+[1.6.0]: https://github.com/TIET-AI/tietai-synthea/compare/v1.5.0...v1.6.0
 [1.4.1]: https://github.com/TIET-AI/tietai-synthea/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/TIET-AI/tietai-synthea/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/TIET-AI/tietai-synthea/compare/v1.2.0...v1.3.0
