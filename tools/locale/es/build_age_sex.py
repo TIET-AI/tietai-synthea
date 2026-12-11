@@ -16,7 +16,7 @@ REF_DATE = "2025-01-01"
 # region_code, region (natural order), INE value id in table 56945, Padron DPOP table
 PROVS = [("28", "Madrid", 29, "2881"), ("08", "Barcelona", 9, "2861"), ("46", "Valencia/València", 46, "2903"),
          ("48", "Bizkaia", 48, "2905"), ("41", "Sevilla", 41, "2895"), ("29", "Málaga", 30, "2882"),
-         ("15", "A Coruña", 16, "2868")]
+         ("15", "A Coruña", 16, "2868"), ("10", "Cáceres", 11, "2863"), ("06", "Badajoz", 7, "2859")]
 SEX = {"Hombres": "M", "Mujeres": "F", "Total": "T"}
 
 rows, checks = [], []
@@ -28,8 +28,7 @@ for code, region, vid, dpop in PROVS:
         md = {m["T3_Variable"]: m for m in s["MetaData"]}
         assert md["Provincias"]["Codigo"] == code, s["Nombre"]
         assert md["Conceptos demógraficos"]["Nombre"] == "Población"
-        assert len(s["Data"]) == 1
-        dat = s["Data"][0]
+        dat = next((d for d in s["Data"] if d["Fecha"].startswith(REF_DATE)), s["Data"][0])
         assert dat["Fecha"].startswith(REF_DATE) and dat["T3_TipoDato"] == "Definitivo", (s["Nombre"], dat)
         sex = SEX[md["Sexo"]["Nombre"]]
         val = int(dat["Valor"])
@@ -57,7 +56,8 @@ for code, region, vid, dpop in PROVS:
     for s in json.load(open(D / f"raw/ine_api/munAM_{dpop}.json", encoding="utf-8")):
         md = {m["T3_Variable"]: m for m in s["MetaData"]}
         if "Provincias" in md and s["Data"]:
-            padron[SEX[md["Sexo"]["Nombre"]]] = int(s["Data"][0]["Valor"])
+            dat = next((d for d in s["Data"] if d["Fecha"].startswith(REF_DATE)), s["Data"][0])
+            padron[SEX[md["Sexo"]["Nombre"]]] = int(dat["Valor"])
     sums = {}
     for sex in ("M", "F"):
         tot = 0
