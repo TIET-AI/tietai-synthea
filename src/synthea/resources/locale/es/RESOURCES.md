@@ -1,5 +1,11 @@
 # Spain (`es`) locale pack: data provenance
 
+Addition, 11 December 2026: Extremadura's three urban areas — Cáceres (GAU 52,
+4 municipalities), Badajoz (GAU 40, 3 municipalities) and Mérida (GAU 72,
+6 municipalities) — were added to `geography.csv`, `population_by_age_sex.csv`,
+`nationality.csv` and `providers/hospitals.csv` from the same INE, GeoNames,
+IGN and MIVAU sources and reference dates listed below.
+
 Addition, 30 November 2026: `targets.yml` contains EESE 2020 aggregate health
 references. Sources, licence, extraction and measurement limitations are in
 [population target provenance](../../targets/RESOURCES.md). The older fetch
@@ -46,19 +52,21 @@ precisely enough to repeat it.
 
 ## `geography.csv`
 
-132 municipalities, one per row, in the pack geography format.
+145 municipalities, one per row, in the pack geography format.
 
-- **Membership (`city`).** Each municipality belongs to one of seven urban
+- **Membership (`city`).** Each municipality belongs to one of ten urban
   areas, taken from the MIVAU *Atlas Digital de las Áreas Urbanas*, Grandes
   Áreas Urbanas, 2021 delimitation. Sources:
   `https://atlasau.mitma.gob.es/GC_refdata.php?nivgeo=mun&extent=extent0&lang=es`
   and the methodology document `Metodologia_delimitacion_AU_2021.pdf`. The
   GAU codes used are 01 Madrid, 02 Barcelona, 03 Valencia, 05 Bilbao,
-  04 Sevilla, 06 Málaga and 45 Santiago de Compostela.
+  04 Sevilla, 06 Málaga, 45 Santiago de Compostela, 52 Cáceres, 40 Badajoz
+  and 72 Mérida.
 
   A municipality is kept if its population is at least 20,000, plus the core
-  city of each area. Santiago de Compostela uses a 5,000 threshold, because
-  its area is small.
+  city of each area. Santiago de Compostela uses a 5,000 threshold, and the
+  three Extremadura urban areas keep all municipalities of their GAUs (2,000+
+  for Cáceres and Badajoz, 1,000+ for Mérida), because those areas are small.
 
   | Area | In the GAU | Kept | Population |
   |---|---|---|---|
@@ -69,12 +77,15 @@ precisely enough to repeat it.
   | Sevilla | 24 | 12 | 1,193,535 |
   | Málaga | 8 | 8 | 1,055,898 |
   | Santiago de Compostela | 3 | 3 | 153,209 |
+  | Cáceres | 4 | 4 | 107,270 |
+  | Badajoz | 3 | 3 | 157,941 |
+  | Mérida | 6 | 6 | 72,774 |
 
 - **Population.** INE *Cifras oficiales de población de los municipios
   españoles: Revisión del Padrón Municipal*, 1 January 2025 (definitive,
   RD 1117/2025). Provincial tables 2881 (Madrid), 2861 (Barcelona),
-  2903 (Valencia), 2905 (Bizkaia), 2895 (Sevilla), 2882 (Málaga) and
-  2868 (A Coruña), via
+  2903 (Valencia), 2905 (Bizkaia), 2895 (Sevilla), 2882 (Málaga),
+  2868 (A Coruña), 2863 (Cáceres) and 2859 (Badajoz), via
   `https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/<id>?nult=1&tip=AM`.
   Last updated 2025-12-11. The `population` column is the Sexo = Total
   series, and `municipality_code` is INE's five-digit code.
@@ -83,7 +94,7 @@ precisely enough to repeat it.
   Madrid"). Bilingual names are kept as INE writes them ("València").
   "Coruña, A" becomes "A Coruña".
 - **Postal codes.** From GeoNames `https://download.geonames.org/export/zip/ES.zip`
-  (dump of 2026-10-18), with 531 codes in all. GeoNames' own municipality
+  (dump of 2026-10-18, plus Extremadura fetched 2026-12-11), with 576 codes in all. GeoNames' own municipality
   code is wrong for some rows (e.g. 41500 Alcalá de Guadaíra is coded as
   Sevilla), so codes were assigned as follows:
   1. A row whose place name matches exactly one INE municipality of the
@@ -107,7 +118,7 @@ precisely enough to repeat it.
 
 ## `population_by_age_sex.csv`
 
-294 rows: 7 provinces, 2 sexes and 21 bands (0-4 ... 95-99, then 100+).
+378 rows: 9 provinces, 2 sexes and 21 bands (0-4 ... 95-99, then 100+).
 
 - **Source.** INE *Estadística Continua de Población* (ECP), table **56945**
   "Población residente por fecha, sexo y edad", provincial, single years of
@@ -167,8 +178,9 @@ precisely enough to repeat it.
   INE marks **provisional**. Last updated 2026-08-06.
 - **Use.** The foreign-national share of the patient's province (Spain
   14.93%; Madrid 17.07%, Barcelona 18.69%, Valencia 17.33%, Bizkaia 10.47%,
-  Sevilla 6.47%, Málaga 19.93%, A Coruña 7.27%) decides whether a person
-  carries an NIE (foreign national) or a DNI (Spanish national).
+  Sevilla 6.47%, Málaga 19.93%, A Coruña 7.27%, Cáceres 5.46%, Badajoz 4.91%)
+  decides whether a person carries an NIE (foreign national) or a DNI
+  (Spanish national).
 
 ## `providers/hospitals.csv` (fictional)
 
@@ -180,7 +192,7 @@ are not, and do not imitate, any real hospital.
   `+34 30X` segment (see *Telephone numbers*).
 - **Location.** Coordinates are the core municipality's IGN point offset by
   0.003 degrees. The postal code is the core municipality's first.
-- **Size.** The bed counts (600-1,200) and staffing (150-300 clinicians) are
+- **Size.** The bed counts (450-1,200) and staffing (120-300 clinicians) are
   plausible orders of magnitude for a city's main public hospital. They are
   **illustrative, not statistics**.
 - **Service area.** `catchment` is the area name, so every patient of an area

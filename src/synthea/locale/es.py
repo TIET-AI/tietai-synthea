@@ -1,7 +1,7 @@
 """Spain (`es`).
 
-Patients live in seven urban areas - Madrid, Barcelona, Valencia, Bilbao,
-Sevilla, Málaga and Santiago de Compostela - in proportion to the official
+Patients live in ten urban areas - Madrid, Barcelona, Valencia, Bilbao,
+Sevilla, Málaga, Santiago de Compostela, Cáceres, Badajoz and Mérida - in proportion to the official
 municipal population, with each province's own age and sex structure, and
 receive all of their care at one fictional public hospital per city, covered
 by the Sistema Nacional de Salud.
