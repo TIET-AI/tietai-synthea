@@ -24,9 +24,13 @@ METROS = [
     ("Sevilla", "41", "Sevilla", "2895", "04", 20000),
     ("Málaga", "29", "Málaga", "2882", "06", 20000),
     ("Santiago de Compostela", "15", "A Coruña", "2868", "45", 5000),
+    ("Cáceres", "10", "Cáceres", "2863", "52", 2000),
+    ("Badajoz", "06", "Badajoz", "2859", "40", 2000),
+    ("Mérida", "06", "Badajoz", "2859", "72", 1000),
 ]
 CORE_CODES = {"Madrid": "28079", "Barcelona": "08019", "Valencia": "46250", "Bilbao": "48020",
-              "Sevilla": "41091", "Málaga": "29067", "Santiago de Compostela": "15078"}
+              "Sevilla": "41091", "Málaga": "29067", "Santiago de Compostela": "15078",
+              "Cáceres": "10037", "Badajoz": "06015", "Mérida": "06083"}
 
 ARTICLES = ["El", "La", "Los", "Las", "L'", "Els", "Les", "A", "O", "As", "Os", "Es", "Sa", "Ses", "S'"]
 
@@ -68,7 +72,10 @@ for metro, pcode, region, table, gcode, _ in METROS:
             continue
         if not s["Data"]:
             continue  # series with no 2025 value (e.g. municipality no longer existing)
-        data = s["Data"][0]
+        data = next(
+            (d for d in s["Data"] if d["Anyo"] == 2025 and d["Fecha"].startswith("2025-01-01")),
+            s["Data"][0],
+        )
         assert data["Anyo"] == 2025 and data["Fecha"].startswith("2025-01-01"), s["Nombre"]
         if "Municipios" in md:
             c = md["Municipios"]["Codigo"]

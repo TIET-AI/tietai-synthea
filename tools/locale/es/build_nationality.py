@@ -6,7 +6,8 @@ src, outdir = sys.argv[1:3]
 d = json.load(open(src))
 TARGET = [("00", "Total Nacional", "España"), ("28", "Madrid", "Madrid"), ("08", "Barcelona", "Barcelona"),
           ("46", "Valencia/València", "Valencia/València"), ("48", "Bizkaia", "Bizkaia"),
-          ("41", "Sevilla", "Sevilla"), ("29", "Málaga", "Málaga"), ("15", "Coruña, A", "A Coruña")]
+          ("41", "Sevilla", "Sevilla"), ("29", "Málaga", "Málaga"), ("15", "Coruña, A", "A Coruña"),
+          ("10", "Cáceres", "Cáceres"), ("06", "Badajoz", "Badajoz")]
 vals = {}
 for s in d:
     p = [x.strip() for x in s["Nombre"].split(".") if x.strip()]
