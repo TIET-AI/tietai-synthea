@@ -14,6 +14,12 @@ All notable changes to PySynthea are recorded here. The format follows
 
 ## [Unreleased]
 
+- Fix encounters that ended before they started (#142). `EncounterEnd` closes the
+  visit its own module chain opened, not whichever visit is current, so a state
+  catching up after a delay no longer closes another module's later visit. Visits
+  are also no longer left open for years after another module closed the wrong one.
+  Seeded outputs change: encounter periods, and care recorded during those visits.
+
 ## [1.7.0] - 2026-11-30
 
 This minor release adds dataset replay, clinical validation, population
