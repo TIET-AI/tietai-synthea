@@ -34,5 +34,46 @@
   "glucose-nonnegative": [
     {"resourceType":"Patient","id":"p","birthDate":"1980-01-01"},
     {"resourceType":"Observation","id":"glucose","subject":{"reference":"Patient/p"},"code":{"coding":[{"system":"http://loinc.org","code":"2345-7"}]},"valueQuantity":{"value":-10,"code":"mg/dL","unit":"mg/dL"}}
+  ],
+  "medication-after-death": [
+    {"resourceType":"Patient","id":"p","birthDate":"1980-01-01","deceasedDateTime":"1999-01-01T00:00:00Z"},
+    {"resourceType":"MedicationRequest","id":"open","status":"active","intent":"order","subject":{"reference":"Patient/p"},"authoredOn":"1995-01-01T00:00:00Z","medicationCodeableConcept":{"coding":[{"system":"http://www.nlm.nih.gov/research/umls/rxnorm","code":"314076"}]}}
+  ],
+  "thrombolytic-not-long-term": [
+    {"resourceType":"Patient","id":"p","birthDate":"1980-01-01"},
+    {"resourceType":"MedicationRequest","id":"lysis","status":"active","intent":"order","subject":{"reference":"Patient/p"},"authoredOn":"1995-01-01T00:00:00Z","medicationCodeableConcept":{"coding":[{"system":"http://www.nlm.nih.gov/research/umls/rxnorm","code":"1804799"}]}}
+  ],
+  "single-ssri": [
+    {"resourceType":"Patient","id":"p","birthDate":"1980-01-01"},
+    {"resourceType":"MedicationRequest","id":"first","status":"active","intent":"order","subject":{"reference":"Patient/p"},"authoredOn":"1995-01-01T00:00:00Z","medicationCodeableConcept":{"coding":[{"system":"http://www.nlm.nih.gov/research/umls/rxnorm","code":"312938"}]}},
+    {"resourceType":"MedicationRequest","id":"second","status":"active","intent":"order","subject":{"reference":"Patient/p"},"authoredOn":"1995-01-01T00:00:00Z","medicationCodeableConcept":{"coding":[{"system":"http://www.nlm.nih.gov/research/umls/rxnorm","code":"349332"}]}}
+  ],
+  "astemizole-withdrawn": [
+    {"resourceType":"Patient","id":"p","birthDate":"1980-01-01"},
+    {"resourceType":"MedicationRequest","id":"old","status":"active","intent":"order","subject":{"reference":"Patient/p"},"authoredOn":"1995-01-01T00:00:00Z","medicationCodeableConcept":{"coding":[{"system":"http://www.nlm.nih.gov/research/umls/rxnorm","code":"197378"}]}},
+    {"resourceType":"Encounter","id":"later","subject":{"reference":"Patient/p"},"period":{"start":"2020-01-01T10:00:00Z","end":"2020-01-01T11:00:00Z"}}
+  ],
+  "terfenadine-withdrawn": [
+    {"resourceType":"Patient","id":"p","birthDate":"1980-01-01"},
+    {"resourceType":"MedicationRequest","id":"old","status":"active","intent":"order","subject":{"reference":"Patient/p"},"authoredOn":"1995-01-01T00:00:00Z","medicationCodeableConcept":{"coding":[{"system":"http://www.nlm.nih.gov/research/umls/rxnorm","code":"141918"}]}},
+    {"resourceType":"Encounter","id":"later","subject":{"reference":"Patient/p"},"period":{"start":"2020-01-01T10:00:00Z","end":"2020-01-01T11:00:00Z"}}
+  ],
+  "diabetic-complication-diagnosis": [
+    {"resourceType":"Patient","id":"p","birthDate":"1980-01-01"},
+    {"resourceType":"Condition","id":"nephropathy","subject":{"reference":"Patient/p"},"code":{"coding":[{"system":"http://snomed.info/sct","code":"127013003"}]}}
+  ],
+  "refugee-not-in-national-service": [
+    {"resourceType":"Patient","id":"p","birthDate":"1980-01-01"},
+    {"resourceType":"Condition","id":"refugee","subject":{"reference":"Patient/p"},"code":{"coding":[{"system":"http://snomed.info/sct","code":"446654005"}]}},
+    {"resourceType":"Condition","id":"service","subject":{"reference":"Patient/p"},"code":{"coding":[{"system":"http://snomed.info/sct","code":"1187604002"}]}}
+  ],
+  "medication-on-the-market": [
+    {"resourceType": "Patient", "id": "p", "birthDate": "1950-01-01"},
+    {"resourceType": "MedicationRequest", "id": "early", "status": "stopped", "intent": "order", "subject": {"reference": "Patient/p"}, "authoredOn": "1999-01-01T00:00:00Z", "medicationCodeableConcept": {"coding": [{"system": "http://www.nlm.nih.gov/research/umls/rxnorm", "code": "1591943"}]}}
+  ],
+  "nsaid-contraindicated": [
+    {"resourceType": "Patient", "id": "p", "birthDate": "1950-01-01"},
+    {"resourceType": "Condition", "id": "hf", "subject": {"reference": "Patient/p"}, "onsetDateTime": "2000-01-01T00:00:00Z", "code": {"coding": [{"system": "http://snomed.info/sct", "code": "88805009"}]}},
+    {"resourceType": "MedicationRequest", "id": "nsaid", "status": "stopped", "intent": "order", "subject": {"reference": "Patient/p"}, "authoredOn": "2001-01-01T00:00:00Z", "medicationCodeableConcept": {"coding": [{"system": "http://www.nlm.nih.gov/research/umls/rxnorm", "code": "198014"}]}}
   ]
 }

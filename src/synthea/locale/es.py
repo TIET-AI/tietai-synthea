@@ -1,7 +1,7 @@
 """Spain (`es`).
 
-Patients live in seven urban areas - Madrid, Barcelona, Valencia, Bilbao,
-Sevilla, Málaga and Santiago de Compostela - in proportion to the official
+Patients live in ten urban areas - Madrid, Barcelona, Valencia, Bilbao,
+Sevilla, Málaga, Santiago de Compostela, Cáceres, Badajoz and Mérida - in proportion to the official
 municipal population, with each province's own age and sex structure, and
 receive all of their care at one fictional public hospital per city, covered
 by the Sistema Nacional de Salud.
@@ -363,11 +363,26 @@ CALIBRATION = {
     # children (derived from INE IDB table 1406; see RESOURCES.md). The US
     # value, 0.3, gave 1.77 births per woman aged 46-60 here; 0.22 gives 1.46.
     'calibration.reproduction.exposure': 0.22,
+    # Women 16-74 who ever had a partner: 28.7% (EEVG 2022). See RESOURCES.md.
+    'calibration.social.partner_abuse_women': 0.287,
+    # Assumption, not a statistic: no official Spanish figure for men.
+    'calibration.social.partner_abuse_men': 0.10,
+    # The rates below are explained, with their sources, in RESOURCES.md.
+    'calibration.social.criminal_record': 0.03,
+    'calibration.social.opioid_misuse_susceptible': 0.5,
+    'calibration.social.homelessness_onset_low_income': 0.0007,
+    'calibration.social.homelessness_onset': 0.00007,
+    'calibration.social.homelessness_exit_temporary': 0.025,
+    'calibration.social.homelessness_exit_chronic': 0.025,
+    'calibration.lifestyle.smoking_initiation': 0.44,
+    'calibration.lifestyle.smoking_quit_weekly': 0.0006,
+    'calibration.cardiovascular.cabg_share': 0.063,
 }
 
 
 PACK = LocalePack(
     targets_file='targets.yml',
+    validation_rules_file='validation/plausibility.yml',
     missingness_rules_file='missingness.yml',
     code='es',
     name='Spain',
@@ -386,6 +401,7 @@ PACK = LocalePack(
     ethnicity_categories=(),
 
     demographics_file='population_by_age_sex.csv',
+    education_file='education.csv',
     geography_file='geography.csv',
     providers_files={'providers/hospitals.csv': 'hospital'},
     payers_file='payers/insurers.csv',

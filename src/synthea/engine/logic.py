@@ -427,6 +427,10 @@ class Logic:
         if person_value is None:
             return operator_str == '!='
         
+        # Marital status is held as {'code', 'display'}; modules name the code.
+        if isinstance(target_value, str) and isinstance(person_value, dict):
+            person_value = person_value.get('code')
+
         # Type conversion for comparison
         if isinstance(target_value, (int, float)) and isinstance(person_value, str):
             try:

@@ -1991,51 +1991,149 @@
     },
     "Q16M": {
       "type": "Simple",
-      "distributed_transition": [
+      "remarks": [
+        "Set once per person in synthea.world.social, from calibration.social.isolation_*."
+      ],
+      "complex_transition": [
         {
-          "transition": "A16_LessThanOne",
-          "distribution": 0.065
+          "condition": {
+            "condition_type": "Attribute",
+            "attribute": "social_contact_married",
+            "operator": "==",
+            "value": "isolated"
+          },
+          "distributions": [
+            {
+              "transition": "A16_NotAnswer",
+              "distribution": 0.005
+            },
+            {
+              "transition": "A16_LessThanOne",
+              "distribution": 0.995
+            }
+          ]
         },
         {
-          "transition": "A16_OneOrTwo",
-          "distribution": 0.065
+          "condition": {
+            "condition_type": "Attribute",
+            "attribute": "social_contact_married",
+            "operator": "==",
+            "value": "limited"
+          },
+          "distributions": [
+            {
+              "transition": "A16_NotAnswer",
+              "distribution": 0.005
+            },
+            {
+              "transition": "A16_OneOrTwo",
+              "distribution": 0.995
+            }
+          ]
         },
         {
-          "transition": "A16_ThreeToFive",
-          "distribution": 0.4325
+          "condition": {
+            "condition_type": "Attribute",
+            "attribute": "social_contact_married",
+            "operator": "==",
+            "value": "regular"
+          },
+          "distributions": [
+            {
+              "transition": "A16_NotAnswer",
+              "distribution": 0.005
+            },
+            {
+              "transition": "A16_ThreeToFive",
+              "distribution": 0.995
+            }
+          ]
         },
         {
-          "transition": "A16_FiveOrMore",
-          "distribution": 0.4325
-        },
-        {
-          "transition": "A16_NotAnswer",
-          "distribution": 0.005
+          "distributions": [
+            {
+              "transition": "A16_NotAnswer",
+              "distribution": 0.005
+            },
+            {
+              "transition": "A16_FiveOrMore",
+              "distribution": 0.995
+            }
+          ]
         }
       ]
     },
     "Q16O": {
       "type": "Simple",
-      "distributed_transition": [
+      "remarks": [
+        "Set once per person in synthea.world.social, from calibration.social.isolation_*."
+      ],
+      "complex_transition": [
         {
-          "transition": "A16_LessThanOne",
-          "distribution": 0.165
+          "condition": {
+            "condition_type": "Attribute",
+            "attribute": "social_contact_unmarried",
+            "operator": "==",
+            "value": "isolated"
+          },
+          "distributions": [
+            {
+              "transition": "A16_NotAnswer",
+              "distribution": 0.005
+            },
+            {
+              "transition": "A16_LessThanOne",
+              "distribution": 0.995
+            }
+          ]
         },
         {
-          "transition": "A16_OneOrTwo",
-          "distribution": 0.165
+          "condition": {
+            "condition_type": "Attribute",
+            "attribute": "social_contact_unmarried",
+            "operator": "==",
+            "value": "limited"
+          },
+          "distributions": [
+            {
+              "transition": "A16_NotAnswer",
+              "distribution": 0.005
+            },
+            {
+              "transition": "A16_OneOrTwo",
+              "distribution": 0.995
+            }
+          ]
         },
         {
-          "transition": "A16_ThreeToFive",
-          "distribution": 0.3325
+          "condition": {
+            "condition_type": "Attribute",
+            "attribute": "social_contact_unmarried",
+            "operator": "==",
+            "value": "regular"
+          },
+          "distributions": [
+            {
+              "transition": "A16_NotAnswer",
+              "distribution": 0.005
+            },
+            {
+              "transition": "A16_ThreeToFive",
+              "distribution": 0.995
+            }
+          ]
         },
         {
-          "transition": "A16_FiveOrMore",
-          "distribution": 0.3325
-        },
-        {
-          "transition": "A16_NotAnswer",
-          "distribution": 0.005
+          "distributions": [
+            {
+              "transition": "A16_NotAnswer",
+              "distribution": 0.005
+            },
+            {
+              "transition": "A16_FiveOrMore",
+              "distribution": 0.995
+            }
+          ]
         }
       ]
     },
@@ -2184,12 +2282,16 @@
     },
     "Q18": {
       "type": "Simple",
+      "remarks": [
+        "Set once per person in synthea.world.social, from calibration.social.criminal_record."
+      ],
       "complex_transition": [
         {
           "condition": {
             "condition_type": "Attribute",
-            "attribute": "criminal_record",
-            "operator": "is not nil"
+            "attribute": "criminal_background",
+            "operator": "==",
+            "value": true
           },
           "transition": "A18_Yes"
         },
@@ -2200,12 +2302,8 @@
               "distribution": 0.005
             },
             {
-              "transition": "A18_Yes",
-              "distribution": 0.011
-            },
-            {
               "transition": "A18_No",
-              "distribution": 0.984
+              "distribution": 0.995
             }
           ]
         }
@@ -2289,12 +2387,25 @@
     },
     "Q19": {
       "type": "Simple",
+      "remarks": [
+        "refugee_background is drawn once per person, not at every screening.",
+        "Service in the country's own forces and refugee status exclude each other."
+      ],
       "complex_transition": [
         {
           "condition": {
             "condition_type": "Attribute",
-            "attribute": "refugee",
+            "attribute": "veteran",
             "operator": "is not nil"
+          },
+          "transition": "A19_No"
+        },
+        {
+          "condition": {
+            "condition_type": "Attribute",
+            "attribute": "refugee_background",
+            "operator": "==",
+            "value": true
           },
           "transition": "A19_Yes"
         },
@@ -2305,34 +2416,8 @@
               "distribution": 0.005
             },
             {
-              "transition": "A19_Yes",
-              "distribution": 0.00011
-            },
-            {
               "transition": "A19_No",
-              "distribution": 0.99489
-            }
-          ],
-          "condition": {
-            "condition_type": "Attribute",
-            "attribute": "birth_country",
-            "operator": "==",
-            "value": "US"
-          }
-        },
-        {
-          "distributions": [
-            {
-              "transition": "A19_NotAnswer",
-              "distribution": 0.005
-            },
-            {
-              "transition": "A19_Yes",
-              "distribution": 0.05
-            },
-            {
-              "transition": "A19_No",
-              "distribution": 0.945
+              "distribution": 0.995
             }
           ]
         }
@@ -2448,6 +2533,18 @@
       "complex_transition": [
         {
           "condition": {
+            "condition_type": "Not",
+            "condition": {
+              "condition_type": "Attribute",
+              "attribute": "partner_abuse_exposed",
+              "operator": "==",
+              "value": true
+            }
+          },
+          "transition": "A21_No"
+        },
+        {
+          "condition": {
             "condition_type": "Gender",
             "gender": "F"
           },
@@ -2474,6 +2571,9 @@
             }
           ]
         }
+      ],
+      "remarks": [
+        "partner_abuse_exposed is drawn once per person, so repeated screening cannot exceed the lifetime prevalence."
       ]
     },
     "A20_NotAnswer": {

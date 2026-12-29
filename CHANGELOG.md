@@ -14,6 +14,55 @@ All notable changes to PySynthea are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-29
+
+This minor release corrects the clinical consistency of generated records, adds
+Spanish social and lifestyle rates, and extends `synthea validate`. Existing public
+commands remain available. Generated records change for the same seed in every
+locale: keep the original package version and manifest to reproduce an older dataset.
+
+- Spain locale pack: urban areas of Extremadura (Cáceres, Badajoz and Mérida), with
+  their population, nationality and hospital data (#148).
+- Fix encounters that ended before they started (#142). `EncounterEnd` closes the
+  visit its own module chain opened, not whichever visit is current, so a state
+  catching up after a delay no longer closes another module's later visit. Visits
+  are also no longer left open for years after another module closed the wrong one.
+  Seeded outputs change: encounter periods, and care recorded during those visits.
+- Clinical consistency, first part of #149. Seeded outputs change in every locale.
+  - Medicines: every open course ends at death; thrombolysis for stroke is an
+    administration; sinusitis, pneumonia, ear-infection and UTI antibiotics without
+    a duration now have one; astemizole and terfenadine stop when withdrawn.
+    `MedicationOrder` states accept a `withdrawn` date.
+  - Depression, anxiety and PTSD prescribe one SSRI. Every review used to add the
+    next drug, so patients took up to three at once.
+  - Diabetic complications and insulin require a diabetes diagnosis.
+  - Refugee background, education and exposure to partner abuse are drawn once per
+    person (`synthea.world.social`) instead of at each screening. New settings:
+    `calibration.social.{refugee_foreign,refugee_native,partner_abuse_women,partner_abuse_men}`.
+    Locale packs can supply `education_file`; Spain does, from INE.
+  - `synthea validate` gains seven error rules for the above, and rule kinds that
+    compare entries of the same patient.
+- Clinical consistency, second part of #149. Seeded outputs change in every locale.
+  - Medicines are not ordered before their newest ingredient was approved
+    (`medication_availability.csv`, 316 products, from Drugs@FDA). Patients who died
+    in 1983 no longer take a drug of 1996.
+  - Naproxen and ibuprofen are replaced by paracetamol, and stopped, with heart
+    failure, CKD stage 4-5, a calcineurin inhibitor or warfarin
+    (`medication_contraindications.yml`).
+  - Persisting stable angina no longer always ends in bypass surgery: a quarter are
+    revascularised, mostly by stent. New settings
+    `calibration.cardiovascular.{stable_revascularisation,cabg_share}`.
+  - Opioid module: people of low socioeconomic status had no branch of their own and
+    fell into that of PTSD, a 50% chance of a prescription every month. They get the
+    middle category's rates, and PTSD a rate with a source. Misuse starts at 18.
+  - Criminal record and social isolation are drawn once per person; marital status is
+    now read (it never matched, so everyone was screened as unmarried).
+    Homelessness starts at 18. Spanish rates for these, for opioid misuse and for
+    smoking; new `calibration.social.*` and `calibration.lifestyle.*` settings.
+  - `synthea validate` checks market dates, NSAID contraindications and, for Spain,
+    population shares (`population_prevalence`, a warning). Population targets accept
+    `value_codes`, the share of a coded answer.
+
 ## [1.7.0] - 2026-11-30
 
 This minor release adds dataset replay, clinical validation, population
@@ -1071,7 +1120,8 @@ Carried forward and tracked; none is a regression. See the
 Initial packaged release: Python-native Synthea engine, 99 bundled modules,
 FHIR R4 and JSON export, published to PyPI as `tietai-synthea`.
 
-[Unreleased]: https://github.com/TIET-AI/tietai-synthea/compare/v1.7.0...dev
+[Unreleased]: https://github.com/TIET-AI/tietai-synthea/compare/v1.8.0...dev
+[1.8.0]: https://github.com/TIET-AI/tietai-synthea/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/TIET-AI/tietai-synthea/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/TIET-AI/tietai-synthea/compare/v1.5.0...v1.6.0
 [1.4.1]: https://github.com/TIET-AI/tietai-synthea/compare/v1.4.0...v1.4.1

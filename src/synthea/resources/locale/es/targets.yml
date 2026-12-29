@@ -1,5 +1,5 @@
 schema: tietai.population-targets/v1
-version: '2026-11-30'
+version: '2026-12-29'
 locale: es
 targets:
 - id: es-diabetes
@@ -178,3 +178,117 @@ targets:
     licence: CC-BY-4.0
     licence_url: https://www.ine.es/aviso_legal/
     table: Pages 2, 5 and 6
+- id: es-daily-smoking
+  label: Daily smoker
+  metric: observation_fraction
+  stratification:
+    min_age: 15
+  selector:
+    system: http://loinc.org
+    codes:
+    - 72166-2
+  value_codes:
+  - '449868002'
+  window_days: 1826
+  value: 0.198
+  unit: proportion
+  min_coverage: 0.5
+  tolerance:
+    type: relative
+    value: 0.5
+    rationale: Engineering screening tolerance of half the estimate, not a survey confidence interval.
+  definition: Share of living patients aged 15+ whose latest recorded smoking status in five years is
+    daily smoking.
+  limitations: Recorded at check-ups, so status can be years old. One initiation rate serves every birth
+    cohort and both sexes.
+  source:
+    title: Encuesta Europea de Salud en España 2020
+    publisher: INE / Ministerio de Sanidad (SNS)
+    url: https://www.ine.es/prensa/eese_2020.pdf
+    reference_period: July 2019–July 2020
+    accessed: '2026-12-29'
+    licence: CC-BY-4.0
+    licence_url: https://www.ine.es/aviso_legal/
+- id: es-homelessness
+  label: Homeless adults
+  metric: condition_prevalence
+  stratification:
+    min_age: 18
+  selector:
+    system: http://snomed.info/sct
+    codes:
+    - '32911000'
+  window_days: 0
+  value: 0.000866
+  unit: proportion
+  tolerance:
+    type: relative
+    value: 1.0
+    rationale: Within a factor of two of the estimate, the acceptance criterion of issue 149.
+  definition: Living patients aged 18+ who are homeless at the reference date.
+  limitations: The source counts users of shelters and canteens in municipalities over 20,000 inhabitants
+    and publishes 86.6 per 100,000 inhabitants. A cohort needs thousands of people to measure it.
+  source:
+    title: Encuesta a las personas sin hogar 2022
+    publisher: INE
+    url: https://www.ine.es/prensa/epsh_2022.pdf
+    reference_period: February–March 2022
+    accessed: '2026-12-29'
+    licence: CC-BY-4.0
+    licence_url: https://www.ine.es/aviso_legal/
+- id: es-problem-drug-use
+  label: Problem drug use
+  metric: condition_prevalence
+  stratification:
+    min_age: 15
+    max_age: 64
+  selector:
+    system: http://snomed.info/sct
+    codes:
+    - '6525002'
+    - '5602001'
+  window_days: 0
+  value: 0.014
+  unit: proportion
+  tolerance:
+    type: relative
+    value: 1.0
+    rationale: Within a factor of two of the estimate, the acceptance criterion of issue 149.
+  definition: Living patients aged 15-64 with an active diagnosis of dependent drug abuse or opioid abuse.
+  limitations: The source measures problem cannabis use (CAST score of 4 or more), the most common form.
+    The modules reach this diagnosis only through opioids, which are rarer in Spain.
+  source:
+    title: Encuesta sobre alcohol y otras drogas en España (EDADES) 2024, informe ejecutivo
+    publisher: Ministerio de Sanidad, Delegación del Gobierno para el Plan Nacional sobre Drogas
+    url: https://pnsd.sanidad.gob.es/profesionales/sistemasInformacion/sistemaInformacion/pdf/2024_Informe_Ejecutivo_EDADES_es.pdf
+    reference_period: '2024'
+    accessed: '2026-12-29'
+    licence: Reuse with attribution
+    licence_url: https://www.sanidad.gob.es/avisoLegal/home.htm
+- id: es-social-isolation
+  label: Social isolation
+  metric: condition_prevalence
+  stratification:
+    min_age: 18
+  selector:
+    system: http://snomed.info/sct
+    codes:
+    - '422650009'
+  window_days: 0
+  value: 0.2
+  unit: proportion
+  tolerance:
+    type: relative
+    value: 0.75
+    rationale: Loneliness and isolation overlap without being the same, so the lower bound is generous.
+  definition: Living patients aged 18+ with an active finding of social isolation.
+  limitations: The source asks about unwanted loneliness; the module records seeing others less than once
+    a week.
+  source:
+    title: Barómetro de la soledad no deseada en España 2024
+    publisher: Observatorio Estatal de la Soledad No Deseada (Fundación ONCE, Fundación AXA)
+    url: https://www.soledades.es/estudios/barometro-soledad-no-deseada-espana-2024
+    reference_period: '2024'
+    accessed: '2026-12-29'
+    licence: Single statistic cited with attribution
+    licence_url: https://www.soledades.es/estudios/barometro-soledad-no-deseada-espana-2024

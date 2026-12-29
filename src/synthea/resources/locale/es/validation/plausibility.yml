@@ -1,0 +1,9 @@
+schema: tietai.plausibility-rules/v1
+version: '1'
+rules:
+  - id: es-population-prevalence
+    kind: population_prevalence
+    severity: warning
+    targets: [es-daily-smoking, es-homelessness, es-problem-drug-use, es-social-isolation]
+    source: https://github.com/TIET-AI/tietai-synthea/issues/149
+    rationale: Social findings are compared with the Spanish references in targets.yml; a share is reported only when chance alone would rarely explain it.

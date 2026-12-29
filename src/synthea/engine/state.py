@@ -23,6 +23,7 @@ from synthea.engine.values import (
     to_timedelta,
     value_for,
 )
+from synthea.world import prescribing
 from synthea.world.dicom import series_uid, sop_instance_uid, study_uid
 from synthea.world.health_record import (
     Allergy,
@@ -86,6 +87,17 @@ def _current_encounter_is(person: 'Person', state_name: str) -> bool:
     """Whether the encounter in progress was opened by the named state."""
     encounter = person.attributes.get('current_encounter')
     return encounter is not None and getattr(encounter, 'name', None) == state_name
+
+
+def _own_encounter_key(person: 'Person', module: 'Module') -> str:
+    """Person-attribute key for the encounter a chain of modules is in.
+
+    ``current_encounter`` is shared by every module. A submodule may open the
+    visit its caller closes, or the reverse, so the owner is the module at the
+    top of the call chain rather than the one holding the state.
+    """
+    stack = getattr(person, '_module_stack', None)
+    return f'{stack[0] if stack else module.name}_own_encounter'
 
 
 def _parse_codes(raw: list) -> list:
@@ -406,6 +418,7 @@ class EncounterState(State):
 
             # Store current encounter
             person.attributes['current_encounter'] = encounter
+            person.attributes[_own_encounter_key(person, self.module)] = encounter
 
             # Claim anything that has been waiting for this visit to diagnose it.
             for entry in _claim_pending(person, self.module.name, self.name):
@@ -436,6 +449,7 @@ class EncounterState(State):
             encounter.reason = self.definition['reason']
 
         person.attributes['current_encounter'] = encounter
+        person.attributes[_own_encounter_key(person, self.module)] = encounter
 
         for entry in _claim_pending(person, self.module.name, self.name):
             person.record.attach(entry, encounter)
@@ -464,16 +478,23 @@ class EncounterEndState(State):
             # Resumed after the yield: the encounter is already closed.
             return True
 
-        if hasattr(person, 'record') and 'current_encounter' in person.attributes:
-            encounter = person.attributes['current_encounter']
+        # Only the visit this module is in. Another module may have opened a
+        # later one since, and a state catching up after a Delay runs at an
+        # earlier time: ending the shared encounter closed that visit before
+        # it began (#142).
+        encounter = person.attributes.pop(
+            _own_encounter_key(person, self.module), None)
+        if encounter is not None and getattr(person, 'record', None) is not None:
             # A routine check-up belongs to the core encounter module, which
             # closes it; a module that attached to it only leaves it, as in
             # upstream EncounterEnd. Ending it here closed the visit for every
             # module after this one in the same step, and the labs they then
             # recorded on it were never reconciled.
-            if encounter is not person.attributes.get('current_wellness_encounter'):
+            if (encounter is not person.attributes.get('current_wellness_encounter')
+                    and encounter.end_time is None):
                 person.record.encounter_end(encounter, time)
-            del person.attributes['current_encounter']
+            if person.attributes.get('current_encounter') is encounter:
+                del person.attributes['current_encounter']
 
         person.attributes[yielded_key] = True
         return False
@@ -510,6 +531,9 @@ class ConditionOnsetState(State):
 
         if not diagnose_now:
             _defer_diagnosis(person, self.module.name, target_encounter, condition)
+
+        for code in codes:
+            prescribing.stop_contraindicated(person.record, code.code, time)
 
         # Store condition reference
         assign_to = self.definition.get('assign_to_attribute')
@@ -598,6 +622,20 @@ class MedicationOrderState(State):
         if encounter is None:
             return True
 
+        if codes and not prescribing.is_available(codes[0].code, time):
+            return True
+        rule = codes and prescribing.contraindicated(person.record, codes[0].code, time)
+        if rule:
+            codes = [Code(**rule['substitute'])]
+
+        # `withdrawn` is the date the product left the market: it is not ordered
+        # from then on, and nobody is still taking it afterwards.
+        withdrawn = self.definition.get('withdrawn')
+        if withdrawn is not None:
+            withdrawn = datetime.fromisoformat(withdrawn)
+            if time >= withdrawn:
+                return True
+
         medication = person.record.medication_start(
             time, codes[0] if codes else None, encounter,
             administration=bool(self.definition.get('administration')),
@@ -631,6 +669,14 @@ class MedicationOrderState(State):
                 medication.end_time = time + to_timedelta(
                     duration.get('quantity'), duration.get('unit', 'days'),
                 )
+
+        if withdrawn is not None and (
+                medication.end_time is None or medication.end_time > withdrawn):
+            medication.end_time = withdrawn
+
+        if not medication.administration:
+            for code in codes:
+                prescribing.stop_contraindicated(person.record, code.code, time)
 
         # Store medication reference
         assign_to = self.definition.get('assign_to_attribute')

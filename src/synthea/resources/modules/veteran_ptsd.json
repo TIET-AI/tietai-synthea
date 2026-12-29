@@ -255,7 +255,7 @@
           }
         },
         {
-          "transition": "PTSD Medication Order",
+          "transition": "PTSD_SSRI_Check",
           "condition": {
             "condition_type": "Attribute",
             "attribute": "SSRI",
@@ -333,7 +333,7 @@
           }
         },
         {
-          "transition": "PTSD Medication Order",
+          "transition": "PTSD_SSRI_Check",
           "condition": {
             "condition_type": "Attribute",
             "attribute": "SSRI",
@@ -470,6 +470,49 @@
         }
       ]
     },
+    "PTSD_SSRI_Check": {
+      "type": "Simple",
+      "remarks": [
+        "Do not add a second SSRI to one already being taken."
+      ],
+      "complex_transition": [
+        {
+          "condition": {
+            "condition_type": "Active Medication",
+            "codes": [
+              {
+                "system": "RxNorm",
+                "code": "312938",
+                "display": "Sertraline 100 MG Oral Tablet"
+              },
+              {
+                "system": "RxNorm",
+                "code": "349332",
+                "display": "escitalopram 10 MG Oral Tablet"
+              },
+              {
+                "system": "RxNorm",
+                "code": "310385",
+                "display": "FLUoxetine 20 MG Oral Capsule"
+              }
+            ]
+          },
+          "distributions": [
+            {
+              "transition": "Pain_Vital_4",
+              "distribution": 0.5
+            },
+            {
+              "transition": "PTSD Chronic Pain Med",
+              "distribution": 0.5
+            }
+          ]
+        },
+        {
+          "transition": "PTSD Medication Order"
+        }
+      ]
+    },
     "PTSD Medication Order": {
       "type": "MedicationOrder",
       "codes": [
@@ -499,7 +542,7 @@
     },
     "end re_evaluation_medication": {
       "type": "MedicationEnd",
-      "direct_transition": "PTSD Medication Order",
+      "direct_transition": "PTSD_SSRI_Check",
       "referenced_by_attribute": "SSRI"
     },
     "end_PTSD_Re_evaluation_Encounter": {
@@ -1139,7 +1182,7 @@
           }
         },
         {
-          "transition": "PTSD Medication Order",
+          "transition": "PTSD_SSRI_Check",
           "condition": {
             "condition_type": "Attribute",
             "attribute": "SSRI",

@@ -1,5 +1,5 @@
 schema: tietai.plausibility-rules/v1
-version: '1'
+version: '3'
 rules:
   - id: reference-integrity
     kind: references
@@ -71,3 +71,70 @@ rules:
     min: 0
     source: https://loinc.org/2345-7
     rationale: Mass concentration cannot be negative; abnormal positive glucose is not automatically an invalid record.
+  - id: medication-after-death
+    kind: medication_life
+    severity: error
+    source: https://hl7.org/fhir/R4/medicationrequest-definitions.html#MedicationRequest.status
+    rationale: No medicine is ordered for, or still being taken by, a deceased patient.
+  - id: thrombolytic-not-long-term
+    kind: active_medication
+    severity: error
+    system: http://www.nlm.nih.gov/research/umls/rxnorm
+    codes: ['1804799']
+    max_active: 0
+    source: https://dailymed.nlm.nih.gov/dailymed/search.cfm?query=activase
+    rationale: Alteplase is infused once for an acute event; it is an administration and never an open prescription.
+  - id: single-ssri
+    kind: active_medication
+    severity: error
+    system: http://www.nlm.nih.gov/research/umls/rxnorm
+    codes: ['312938', '349332', '310385']
+    max_active: 1
+    source: https://github.com/TIET-AI/tietai-synthea/issues/149
+    rationale: A second SSRI replaces the first; taking two together duplicates the class and risks serotonin toxicity.
+  - id: astemizole-withdrawn
+    kind: withdrawn_medication
+    severity: error
+    system: http://www.nlm.nih.gov/research/umls/rxnorm
+    codes: ['197378']
+    withdrawn: '1999-06-18'
+    source: https://github.com/TIET-AI/tietai-synthea/issues/149
+    rationale: Astemizole left the market in June 1999 because of QT prolongation.
+  - id: terfenadine-withdrawn
+    kind: withdrawn_medication
+    severity: error
+    system: http://www.nlm.nih.gov/research/umls/rxnorm
+    codes: ['141918']
+    withdrawn: '1998-02-01'
+    source: https://github.com/TIET-AI/tietai-synthea/issues/149
+    rationale: Terfenadine left the United States market in February 1998 because of QT prolongation.
+  - id: diabetic-complication-diagnosis
+    kind: requires_condition
+    severity: error
+    system: http://snomed.info/sct
+    codes: ['127013003', '90781000119102', '157141000119108', '368581000119106', '1551000119108', '1501000119109', '97331000119101', '60951000119105']
+    other_codes: ['44054006', '46635009', '73211009', '427089005']
+    source: https://browser.ihtsdotools.org/
+    rationale: These concepts are defined as due to diabetes, so the record must also hold a diabetes diagnosis.
+  - id: refugee-not-in-national-service
+    kind: excludes_condition
+    severity: error
+    system: http://snomed.info/sct
+    codes: ['446654005']
+    other_codes: ['1187604002']
+    source: https://github.com/TIET-AI/tietai-synthea/issues/149
+    rationale: The social screening module records service in the country's own forces, which refugee status excludes.
+  - id: medication-on-the-market
+    kind: medication_availability
+    severity: error
+    source: https://www.fda.gov/drugs/drug-approvals-and-databases/drugsfda-data-files
+    rationale: A product is not ordered before its newest ingredient was first approved (medication_availability.csv).
+  - id: nsaid-contraindicated
+    kind: contraindicated_medication
+    severity: error
+    system: http://www.nlm.nih.gov/research/umls/rxnorm
+    codes: ['198014', '849574', '206905', '310965', '198405']
+    other_codes: ['88805009', '84114007', '431857002', '433146000', '46177005']
+    with_medications: ['1664463', '1431987', '241834', '855332']
+    source: https://github.com/TIET-AI/tietai-synthea/issues/149
+    rationale: Naproxen and ibuprofen are not taken with heart failure, chronic kidney disease stage 4 or 5, a calcineurin inhibitor or warfarin.

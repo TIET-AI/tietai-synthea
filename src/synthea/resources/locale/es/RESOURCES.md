@@ -1,5 +1,11 @@
 # Spain (`es`) locale pack: data provenance
 
+Addition, 11 December 2026: Extremadura's three urban areas — Cáceres (GAU 52,
+4 municipalities), Badajoz (GAU 40, 3 municipalities) and Mérida (GAU 72,
+6 municipalities) — were added to `geography.csv`, `population_by_age_sex.csv`,
+`nationality.csv` and `providers/hospitals.csv` from the same INE, GeoNames,
+IGN and MIVAU sources and reference dates listed below.
+
 Addition, 30 November 2026: `targets.yml` contains EESE 2020 aggregate health
 references. Sources, licence, extraction and measurement limitations are in
 [population target provenance](../../targets/RESOURCES.md). The older fetch
@@ -46,19 +52,21 @@ precisely enough to repeat it.
 
 ## `geography.csv`
 
-132 municipalities, one per row, in the pack geography format.
+145 municipalities, one per row, in the pack geography format.
 
-- **Membership (`city`).** Each municipality belongs to one of seven urban
+- **Membership (`city`).** Each municipality belongs to one of ten urban
   areas, taken from the MIVAU *Atlas Digital de las Áreas Urbanas*, Grandes
   Áreas Urbanas, 2021 delimitation. Sources:
   `https://atlasau.mitma.gob.es/GC_refdata.php?nivgeo=mun&extent=extent0&lang=es`
   and the methodology document `Metodologia_delimitacion_AU_2021.pdf`. The
   GAU codes used are 01 Madrid, 02 Barcelona, 03 Valencia, 05 Bilbao,
-  04 Sevilla, 06 Málaga and 45 Santiago de Compostela.
+  04 Sevilla, 06 Málaga, 45 Santiago de Compostela, 52 Cáceres, 40 Badajoz
+  and 72 Mérida.
 
   A municipality is kept if its population is at least 20,000, plus the core
-  city of each area. Santiago de Compostela uses a 5,000 threshold, because
-  its area is small.
+  city of each area. Santiago de Compostela uses a 5,000 threshold, and the
+  three Extremadura urban areas keep all municipalities of their GAUs (2,000+
+  for Cáceres and Badajoz, 1,000+ for Mérida), because those areas are small.
 
   | Area | In the GAU | Kept | Population |
   |---|---|---|---|
@@ -69,12 +77,15 @@ precisely enough to repeat it.
   | Sevilla | 24 | 12 | 1,193,535 |
   | Málaga | 8 | 8 | 1,055,898 |
   | Santiago de Compostela | 3 | 3 | 153,209 |
+  | Cáceres | 4 | 4 | 107,270 |
+  | Badajoz | 3 | 3 | 157,941 |
+  | Mérida | 6 | 6 | 72,774 |
 
 - **Population.** INE *Cifras oficiales de población de los municipios
   españoles: Revisión del Padrón Municipal*, 1 January 2025 (definitive,
   RD 1117/2025). Provincial tables 2881 (Madrid), 2861 (Barcelona),
-  2903 (Valencia), 2905 (Bizkaia), 2895 (Sevilla), 2882 (Málaga) and
-  2868 (A Coruña), via
+  2903 (Valencia), 2905 (Bizkaia), 2895 (Sevilla), 2882 (Málaga),
+  2868 (A Coruña), 2863 (Cáceres) and 2859 (Badajoz), via
   `https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/<id>?nult=1&tip=AM`.
   Last updated 2025-12-11. The `population` column is the Sexo = Total
   series, and `municipality_code` is INE's five-digit code.
@@ -83,7 +94,7 @@ precisely enough to repeat it.
   Madrid"). Bilingual names are kept as INE writes them ("València").
   "Coruña, A" becomes "A Coruña".
 - **Postal codes.** From GeoNames `https://download.geonames.org/export/zip/ES.zip`
-  (dump of 2026-10-18), with 531 codes in all. GeoNames' own municipality
+  (dump of 2026-10-18, plus Extremadura fetched 2026-12-11), with 576 codes in all. GeoNames' own municipality
   code is wrong for some rows (e.g. 41500 Alcalá de Guadaíra is coded as
   Sevilla), so codes were assigned as follows:
   1. A row whose place name matches exactly one INE municipality of the
@@ -107,7 +118,7 @@ precisely enough to repeat it.
 
 ## `population_by_age_sex.csv`
 
-294 rows: 7 provinces, 2 sexes and 21 bands (0-4 ... 95-99, then 100+).
+378 rows: 9 provinces, 2 sexes and 21 bands (0-4 ... 95-99, then 100+).
 
 - **Source.** INE *Estadística Continua de Población* (ECP), table **56945**
   "Población residente por fecha, sexo y edad", provincial, single years of
@@ -160,6 +171,22 @@ precisely enough to repeat it.
   `L` row. 16+ is the closest adult cut INE publishes; the engine assigns
   marital status at 18.
 
+## `education.csv`
+
+- **Source.** INE Encuesta de Población Activa (EPA) table **6347**,
+  population aged 16 and over by highest level of education, sex and age,
+  national total, thousands of people, **2023 Q4** (the last period in the
+  table). Fetched 2026-12-29 from `servicios.ine.es`; built by
+  `tools/locale/es/build_education.py`.
+- **Transformation.** Seven INE levels grouped into three. `higher` is
+  "Educación superior"; `hs_degree` is upper secondary, general or vocational;
+  `less_than_hs` is everything below, **including lower secondary (ESO)**,
+  which the screening module can only record as "Only received primary school
+  education". Bands below 25 are dropped because attainment is not settled:
+  younger people are given the 25-29 shares.
+- **Use.** Drawn once per person from the band of their age at the reference
+  date. Higher education is 35.6% of people aged 25 and over.
+
 ## `nationality.csv`
 
 - **Source.** INE ECP table **59591** "Población residente por fecha, sexo,
@@ -167,8 +194,9 @@ precisely enough to repeat it.
   INE marks **provisional**. Last updated 2026-08-06.
 - **Use.** The foreign-national share of the patient's province (Spain
   14.93%; Madrid 17.07%, Barcelona 18.69%, Valencia 17.33%, Bizkaia 10.47%,
-  Sevilla 6.47%, Málaga 19.93%, A Coruña 7.27%) decides whether a person
-  carries an NIE (foreign national) or a DNI (Spanish national).
+  Sevilla 6.47%, Málaga 19.93%, A Coruña 7.27%, Cáceres 5.46%, Badajoz 4.91%)
+  decides whether a person carries an NIE (foreign national) or a DNI
+  (Spanish national).
 
 ## `providers/hospitals.csv` (fictional)
 
@@ -180,7 +208,7 @@ are not, and do not imitate, any real hospital.
   `+34 30X` segment (see *Telephone numbers*).
 - **Location.** Coordinates are the core municipality's IGN point offset by
   0.003 degrees. The postal code is the core municipality's first.
-- **Size.** The bed counts (600-1,200) and staffing (150-300 clinicians) are
+- **Size.** The bed counts (450-1,200) and staffing (120-300 clinicians) are
   plausible orders of magnitude for a city's main public hospital. They are
   **illustrative, not statistics**.
 - **Service area.** `catchment` is the area name, so every patient of an area
@@ -246,6 +274,65 @@ nor the CNMC numbering register has one.
 - **Email.** Addresses use `example.com` (RFC 2606).
 
 ## Calibration
+
+**`calibration.social.partner_abuse_women = 0.287`** (US value 0.473, any
+contact sexual violence, physical violence or stalking by an intimate partner
+in the lifetime, CDC NISVS 2016/2017). Share of women aged 16-74 who ever had
+a partner and suffered partner violence at some point in life: Encuesta
+Europea de Violencia de Género 2022, Delegación del Gobierno contra la
+Violencia de Género. The denominator excludes women who never had a partner.
+
+**`calibration.social.partner_abuse_men = 0.10`** (US value 0.442, same CDC
+source). **Assumption, not a statistic**: no official Spanish figure for men
+was found. Replace it when one is available.
+
+Both are ceilings on lifetime exposure, drawn once per person; the finding is
+recorded when a screening detects it, so recorded prevalence is lower.
+
+**Refugee background** keeps the module's own rates, 5% of foreign nationals
+and 0.011% of nationals (`calibration.social.refugee_foreign`,
+`calibration.social.refugee_native`), now drawn once per person instead of at
+every screening. With 14.93% foreign nationals that is about 0.8% of people.
+
+**Smoking**: `calibration.lifestyle.smoking_initiation = 0.44`,
+`smoking_quit_weekly = 0.0006`. EESE 2020 (INE), age 15+: 19.8% smoke daily,
+2.3% occasionally, 22.0% have stopped and 55.9% never smoked, so 44.1% ever
+did. The weekly chance, 3.1% a year, is the one that leaves about a fifth of
+adults smoking. The upstream chance, 1% a week, leaves almost none. One rate
+serves both sexes and every birth cohort; the survey gives 23.3% of men and
+16.4% of women.
+
+**Homelessness**: `homelessness_onset_low_income = 0.0007`,
+`homelessness_onset = 0.00007` a year; `homelessness_exit_temporary` and
+`_chronic = 0.025` a month. INE, Encuesta a las personas sin hogar 2022: 86.6
+per 100,000 inhabitants; 40.5% have been homeless for over three years, which a
+constant monthly chance of 2.5% reproduces (40.2%), with a mean of 40 months.
+Onset is 0.000866 / 3.33 years, about 0.00026 a year on average, keeping the
+module's ratio of ten between the 30% on low incomes and the rest.
+
+**`calibration.social.criminal_record = 0.03`**. **Assumption** built on a
+statistic: INE counts 7.5 convicted adults per 1,000 in 2024 (Estadística de
+Condenados), and entries are cancelled after 6 months to 10 years depending on
+the sentence (Código Penal, art. 136). Four years of convictions give 3%.
+
+**`calibration.social.opioid_misuse_susceptible = 0.5`** (bundled 1).
+**Assumption**: without it about 2% of adults developed opioid dependence or
+abuse (measured on 352 adults), at or above the 1.4% of people aged 15-64 with problem
+cannabis use (EDADES 2024), and Spanish high-risk opioid use is 1.1-2.1 per
+1,000 (EUDA, European Drug Report 2025). The modules have no other drug.
+
+**Social isolation** keeps the module's rates (6.5% if married, 16.5% if not).
+
+**`calibration.cardiovascular.cabg_share = 0.063`** (bundled 0.1). 2024:
+5,136 isolated bypass operations
+([SECCE registry](https://www.elsevier.es/es-revista-cirugia-cardiovascular-358-articulo-cirugia-cardiovascular-espana-el-ano-S1134009626000410))
+and 76,689 percutaneous interventions
+([ACI-SEC registry](https://www.revespcardiol.org/en-spanish-cardiac-catheterization-coronary-intervention-articulo-S1885585725002397)):
+5,136 / 81,825 = 6.3%.
+
+`calibration.cardiovascular.stable_revascularisation = 0.25`, the share of
+persisting stable angina that is revascularised at all, is a bundled
+**assumption**, not a statistic.
 
 **`calibration.reproduction.exposure = 0.22`** (bundled US value 0.3).
 

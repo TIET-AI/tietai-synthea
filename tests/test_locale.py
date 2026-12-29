@@ -345,10 +345,18 @@ class TestReferencePackDeterminism:
     #: Refreshed for prescription course reuse, working antibiotic stops and
     #: exported timing bounds. The old wheel reproduces the previous hashes;
     #: two independent new-wheel runs agree on these corrected outputs.
+    #: Refreshed for #149: antibiotic courses end, and refugee and partner-abuse
+    #: findings are no longer redrawn at each screening. The first patient is
+    #: unchanged, the previous code reproduces the old hashes, and two
+    #: independent runs agree on the new ones.
+    #: Refreshed for the second part of #149: market dates, contraindications,
+    #: opioid and social rates. Same three people; their histories diverge once
+    #: a changed module draws. The previous code reproduces the old hashes, and
+    #: two independent runs agree on the new ones.
     EXPECTED = [
-        '7bad447fea087cfc56c6e441584c823a1dcf965f33fc9d7042e86fa8e40fcdae',
-        '62e7c3b36146e6fbb1b1a813bab8dd7c4319bddb417ec8c0c08baada8ba4d48a',
-        'd32f73ca5bd04906ee65bdc54dbeb630bb515fa99502248e00c831843fcaede8',
+        '31d20b5763904ab73a2c66cd1904d21ebb4c3f5537009f2d981c3a2e27b98a1e',
+        'f81a7ceb4afefef07bc47570d2ddff07abe766b8ff53f43f54287dc10e29fd47',
+        '53ad06aa426ce00dccee75f5b38675f51c263843742d00f41c56ba1d7fee1b7c',
     ]
 
     def test_the_us_pack_reproduces_the_pre_refactor_export(self, tmp_path):

@@ -211,19 +211,21 @@ class LifecycleModule(Module):
         """
         attributes = person.attributes
         age = person.age_in_years(time)
+        baseline = calibration(person, 'lifestyle.smoking_quit_weekly', QUIT_SMOKING_BASELINE)
 
         if attributes.get('smoker') is None and age == SMOKING_START_AGE:
-            attributes['smoker'] = person.random.random() < likelihood_of_smoking(time.year)
-            attributes['quit smoking probability'] = QUIT_SMOKING_BASELINE
+            attributes['smoker'] = person.random.random() < calibration(
+                person, 'lifestyle.smoking_initiation', likelihood_of_smoking(time.year))
+            attributes['quit smoking probability'] = baseline
 
         if attributes.get('smoker') is True:
-            probability = attributes.get('quit smoking probability', QUIT_SMOKING_BASELINE)
+            probability = attributes.get('quit smoking probability', baseline)
             if person.random.random() < probability:
                 attributes['smoker'] = False
                 attributes['quit smoking age'] = age
             else:
                 attributes['quit smoking probability'] = max(
-                    QUIT_SMOKING_BASELINE, probability + QUIT_SMOKING_TIMESTEP_DELTA)
+                    baseline, probability + QUIT_SMOKING_TIMESTEP_DELTA)
 
     # ------------------------------------------------------------------
     # Vital signs

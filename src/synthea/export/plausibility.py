@@ -12,7 +12,14 @@ from pathlib import Path
 import jsonschema
 import yaml
 
+from synthea.export.targets import birthday, load_reference
 from synthea.helpers.resources import resource_path
+from synthea.world.prescribing import availability
+
+#: A population share is only reported when chance explains it this rarely.
+PREVALENCE_ALPHA = 0.01
+#: Below this many people a share says nothing.
+PREVALENCE_MIN_SAMPLES = 30
 
 
 class PlausibilityError(ValueError):
@@ -44,6 +51,16 @@ def load_rules(locale, extra=()):
                     "sex_code": common | selectors | {"resource_types", "expected_gender"},
                     "age_code": common | selectors | {"resource_types", "min_age", "max_age"},
                     "quantity": common | selectors | {"units", "min", "max"},
+                    "medication_life": common,
+                    "active_medication": common | selectors | {"max_active"},
+                    "withdrawn_medication": common | selectors | {"withdrawn"},
+                    "medication_availability": common,
+                    "contraindicated_medication": common
+                    | selectors
+                    | {"other_codes", "with_medications"},
+                    "population_prevalence": common | {"targets"},
+                    "requires_condition": common | selectors | {"other_codes"},
+                    "excludes_condition": common | selectors | {"other_codes"},
                 }
                 if set(rule) - allowed[rule["kind"]]:
                     raise PlausibilityError("Fields do not apply to rule kind: " + rule["id"])
@@ -67,6 +84,34 @@ def load_rules(locale, extra=()):
         except (OSError, yaml.YAMLError, jsonschema.ValidationError) as error:
             raise PlausibilityError(f"Invalid rules file {path}: {error}") from error
     return rules, sources
+
+
+def load_prevalence_targets(locale, rules):
+    """The pack's reference targets that a prevalence rule names, by id."""
+    named = {i for rule in rules if rule["kind"] == "population_prevalence" for i in rule["targets"]}
+    if not named:
+        return {}
+    path = locale.data_path(locale.targets_file) if locale.targets_file else None
+    if path is None:
+        raise PlausibilityError("Prevalence rules need the locale's population targets")
+    targets = {t["id"]: t for t in load_reference(path)[0]["targets"] if t["id"] in named}
+    unusable = [t["id"] for t in targets.values()
+                if t["metric"] != "condition_prevalence" and "value_codes" not in t]
+    if unusable or named - set(targets):
+        raise PlausibilityError(
+            "Prevalence rules name unusable targets: " + ", ".join(sorted(unusable or named - set(targets))))
+    return targets
+
+
+def binomial_tail(k, n, p, upper):
+    """``P(X >= k)`` or ``P(X <= k)`` for a binomial count."""
+    if p <= 0 or p >= 1:
+        return 1.0 if (k <= n * p if upper else k >= n * p) else 0.0
+    span = range(k, n + 1) if upper else range(0, k + 1)
+    return min(1.0, sum(
+        math.exp(math.lgamma(n + 1) - math.lgamma(i + 1) - math.lgamma(n - i + 1)
+                 + i * math.log(p) + (n - i) * math.log1p(-p))
+        for i in span))
 
 
 def time_interval(value):
@@ -119,13 +164,19 @@ def _coded(resource, rule):
     )
 
 
+def _medication_coded(resource, rule):
+    return _coded({"code": resource.get("medicationCodeableConcept", {})}, rule)
+
+
 def _age(event, birth):
     return event.year - birth.year - ((event.month, event.day) < (birth.month, birth.day))
 
 
 class Validator:
-    def __init__(self, rules, max_findings=1000):
+    def __init__(self, rules, max_findings=1000, targets=None):
         self.rules, self.max_findings = rules, max_findings
+        self.targets = targets or {}
+        self.population = {}
         self.findings, self.counts, self.resources, self.patients = (
             {"error": [], "warning": []},
             Counter(),
@@ -248,6 +299,219 @@ class Validator:
                     self.patient_rule(resource, patient, file, rule)
                 elif category == "quantity" and kind == "Observation":
                     self.quantity(resource, file, rule)
+        self.patient_records(resources, index, file)
+
+    def patient_records(self, resources, index, file):
+        """Rules that compare entries of one patient with each other."""
+        records = {}
+        for resource in resources:
+            kind = resource["resourceType"]
+            if kind not in ("MedicationRequest", "Condition", "Encounter", "Observation"):
+                continue
+            patient = self.resolve(resource.get("subject", {}).get("reference"), index, resource)
+            if patient is None or patient.get("resourceType") != "Patient":
+                continue
+            record = records.setdefault(patient["id"], {"Patient": patient})
+            record.setdefault(kind, []).append(resource)
+        for record in records.values():
+            if self.targets:
+                self.collect(record)
+            for rule in self.rules:
+                if rule["kind"] == "medication_availability":
+                    self.availability_rule(record, file, rule)
+                elif rule["kind"] == "contraindicated_medication":
+                    self.contraindication_rule(record, file, rule)
+                elif rule["kind"] in ("medication_life", "active_medication", "withdrawn_medication"):
+                    self.medication_rule(record, file, rule)
+                elif rule["kind"] in ("requires_condition", "excludes_condition"):
+                    self.condition_rule(record, file, rule)
+
+    def medication_rule(self, record, file, rule):
+        requests = record.get("MedicationRequest", [])
+        if "codes" in rule:
+            requests = [r for r in requests if _medication_coded(r, rule)]
+        self.checked[rule["id"]] += len(requests)
+        active = [r for r in requests if r.get("status") == "active"]
+        if rule["kind"] == "active_medication":
+            products = {
+                c["code"]: r
+                for r in active
+                for c in r["medicationCodeableConcept"]["coding"]
+                if c.get("code") in rule["codes"]
+            }
+            if len(products) > rule["max_active"]:
+                self.issue(
+                    rule,
+                    file,
+                    next(iter(products.values())),
+                    f"{len(products)} active at once: " + ", ".join(sorted(products)),
+                    "/status",
+                )
+            return
+        if rule["kind"] == "medication_life":
+            patient = record["Patient"]
+            limit = self.parsed_time(
+                patient.get("deceasedDateTime"), rule, file, patient, "/deceasedDateTime"
+            )
+            if limit is None:
+                return
+            ordered, taken, current = "Ordered after death", "Active after death", True
+        else:
+            limit = time_interval(rule["withdrawn"])
+            ordered, taken = "Ordered after withdrawal", "Active after withdrawal"
+            # An open course is only contradictory once the record itself
+            # runs past the date: a run may end before the withdrawal.
+            starts = [
+                self.parsed_time(
+                    e.get("period", {}).get("start"), rule, file, e, "/period/start"
+                )
+                for e in record.get("Encounter", [])
+            ]
+            current = any(s and s[0] > limit[1] for s in starts)
+        for request in requests:
+            moment = self.parsed_time(
+                request.get("authoredOn"), rule, file, request, "/authoredOn"
+            )
+            if moment and moment[0] > limit[1]:
+                self.issue(rule, file, request, ordered, "/authoredOn")
+            elif current and request.get("status") == "active":
+                self.issue(rule, file, request, taken, "/status")
+
+    def availability_rule(self, record, file, rule):
+        first = availability()
+        for request in record.get("MedicationRequest", []):
+            days = [
+                first[c["code"]].date().isoformat()
+                for c in request.get("medicationCodeableConcept", {}).get("coding", [])
+                if c.get("code") in first
+            ]
+            if not days:
+                continue
+            self.checked[rule["id"]] += 1
+            ordered = request.get("authoredOn")
+            moment = self.parsed_time(ordered, rule, file, request, "/authoredOn")
+            if moment and moment[1] < time_interval(max(days))[0]:
+                self.issue(rule, file, request, "Ordered before " + max(days), "/authoredOn")
+
+    def contraindication_rule(self, record, file, rule):
+        requests = record.get("MedicationRequest", [])
+        # What forbids the medicine: a condition over its duration, or another
+        # medicine for as long as its request stays active.
+        periods = [
+            (c.get("onsetDateTime"), c.get("abatementDateTime"), "abatementDateTime" not in c)
+            for c in record.get("Condition", [])
+            if any(x.get("code") in rule["other_codes"] for x in c.get("code", {}).get("coding", []))
+        ]
+        periods += [
+            (r.get("authoredOn"), None if r.get("status") == "active" else r.get("authoredOn"),
+             r.get("status") == "active")
+            for r in requests
+            if _medication_coded(r, dict(rule, codes=rule["with_medications"]))
+        ]
+        for request in requests:
+            if not _medication_coded(request, rule):
+                continue
+            self.checked[rule["id"]] += 1
+            ordered = self.parsed_time(request.get("authoredOn"), rule, file, request, "/authoredOn")
+            if ordered is None:
+                continue
+            for start, end, current in periods:
+                started = time_interval(start) if start else None
+                ended = time_interval(end) if end else None
+                during = started and started[1] <= ordered[0] and (
+                    ended is None or ordered[1] < ended[0])
+                if during or (current and request.get("status") == "active"):
+                    self.issue(rule, file, request, "Taken while contraindicated", "/authoredOn")
+                    break
+
+    def collect(self, record):
+        """Keep what the prevalence rules need until every patient is read."""
+        patient = record["Patient"]
+        birth = datetime.fromisoformat(patient["birthDate"][:10])
+        starts = [e.get("period", {}).get("start") for e in record.get("Encounter", [])]
+        self.population[patient["id"]] = {
+            "birth": birth.replace(tzinfo=timezone.utc),
+            "dead": "deceasedDateTime" in patient,
+            "last": max((time_interval(s)[0] for s in starts if s), default=None),
+            "conditions": [
+                (c.get("abatementDateTime"), [x.get("code") for x in c.get("code", {}).get("coding", [])])
+                for c in record.get("Condition", [])
+            ],
+            "answers": [
+                (o["effectiveDateTime"], [x.get("code") for x in o.get("code", {}).get("coding", [])],
+                 [x.get("code") for x in o["valueCodeableConcept"].get("coding", [])])
+                for o in record.get("Observation", [])
+                if "valueCodeableConcept" in o and "effectiveDateTime" in o
+            ],
+        }
+
+    def prevalence(self):
+        """Compare shares of the living population with the locale's targets."""
+        # The reference date is not in the records: use the latest visit.
+        ends = [p["last"] for p in self.population.values() if p["last"]]
+        if not ends:
+            return
+        end = max(ends)
+        for rule in self.rules:
+            if rule["kind"] != "population_prevalence":
+                continue
+            for name in rule["targets"]:
+                target = self.targets[name]
+                strata, codes = target["stratification"], set(target["selector"]["codes"])
+                window = target["window_days"]
+                since = None if window is None else end - timedelta(days=window)
+                hits = []
+                for person in self.population.values():
+                    age = _age(end, person["birth"])
+                    if person["dead"] or not (
+                            strata.get("min_age", 0) <= age <= strata.get("max_age", 149)):
+                        continue
+                    if "value_codes" in target:
+                        given = [a for a in person["answers"]
+                                 if codes & set(a[1]) and time_interval(a[0])[0] >= since]
+                        if given:
+                            latest = max(given, key=lambda a: time_interval(a[0])[0])
+                            hits.append(bool(set(target["value_codes"]) & set(latest[2])))
+                    else:
+                        hits.append(any(
+                            codes & set(found)
+                            and (since is None or ended is None or time_interval(ended)[0] > since)
+                            for ended, found in person["conditions"]))
+                count, total = sum(hits), len(hits)
+                if total < PREVALENCE_MIN_SAMPLES:
+                    self.skipped[rule["id"]] += 1
+                    continue
+                self.checked[rule["id"]] += 1
+                tolerance = target["tolerance"]
+                margin = tolerance["value"] * (
+                    target["value"] if tolerance["type"] == "relative" else 1)
+                low, high = target["value"] - margin, target["value"] + margin
+                share = count / total
+                if (share > high and binomial_tail(count, total, high, True) < PREVALENCE_ALPHA) or (
+                        share < low and binomial_tail(count, total, low, False) < PREVALENCE_ALPHA):
+                    self.issue(
+                        rule, "", {},
+                        f"{name}: {count} of {total} people ({share:.1%}); expected "
+                        f"{max(0, low):.2%} to {high:.2%}",
+                    )
+
+    def condition_rule(self, record, file, rule):
+        conditions = record.get("Condition", [])
+        matching = [c for c in conditions if _coded(c, rule)]
+        self.checked[rule["id"]] += len(matching)
+        other = any(_coded(c, dict(rule, codes=rule["other_codes"])) for c in conditions)
+        if matching and other != (rule["kind"] == "requires_condition"):
+            self.issue(
+                rule,
+                file,
+                matching[0],
+                (
+                    "Finding excludes another one in the same record"
+                    if other
+                    else "Complication recorded without its underlying diagnosis"
+                ),
+                "/code",
+            )
 
     def record_coverage(self, resource):
         kind = resource["resourceType"]
@@ -485,7 +749,7 @@ def validate_directory(
             ) from error
     pack = locales.get(locale)
     rules, sources = load_rules(pack, rules_files)
-    validator = Validator(rules, max_findings)
+    validator = Validator(rules, max_findings, load_prevalence_targets(pack, rules))
     base = root / "fhir" if (root / "fhir").is_dir() else root
     files = sorted(p for p in base.rglob("*.json") if p.name != "manifest.json")
     if input_format == "bulk" or (input_format == "auto" and not files):
@@ -531,6 +795,7 @@ def validate_directory(
             validator.check(resources, index, file)
         except (TypeError, AttributeError, KeyError) as error:
             validator.input_error(file, "Malformed FHIR field: " + str(error))
+    validator.prevalence()
     if not validator.patients:
         validator.input_error("", "No Patients found; a complete patient dataset is required")
     if require_patients is not None and len(validator.patients) != require_patients:

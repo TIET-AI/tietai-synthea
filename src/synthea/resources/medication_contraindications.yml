@@ -1,0 +1,27 @@
+# Medicines not given together with a condition or another medicine. A new order
+# is replaced by `substitute`; a course already running stops when the
+# condition or the other medicine starts. Codes: RxNorm and SNOMED CT.
+contraindications:
+  - id: nsaid
+    # Naproxen and ibuprofen products ordered by the bundled modules.
+    # Low-dose aspirin is an antiplatelet and is not listed.
+    medications: ['198014', '849574', '206905', '310965', '198405']
+    conditions:
+      - '88805009'    # Chronic congestive heart failure
+      - '84114007'    # Heart failure
+      - '431857002'   # Chronic kidney disease stage 4
+      - '433146000'   # Chronic kidney disease stage 5
+      - '46177005'    # End-stage renal disease
+    with_medications:
+      - '1664463'     # Tacrolimus 1 mg extended release
+      - '1431987'     # Tacrolimus 5 mg extended release
+      - '241834'      # Ciclosporin 100 mg
+      - '855332'      # Warfarin 5 mg
+    substitute:
+      system: RxNorm
+      code: '313782'
+      display: Acetaminophen 325 MG Oral Tablet
+    # Heart failure and warfarin: boxed warning / interactions of the naproxen
+    # and ibuprofen labels. Kidney: KDIGO 2024 CKD guideline, practice point on
+    # NSAIDs. Calcineurin inhibitors: nephrotoxicity in both classes' labels.
+    source: https://github.com/TIET-AI/tietai-synthea/issues/149

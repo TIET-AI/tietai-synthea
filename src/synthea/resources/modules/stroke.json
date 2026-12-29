@@ -127,7 +127,8 @@
           "display": "Alteplase 100 MG Injection"
         }
       ],
-      "direct_transition": "Echocardiogram"
+      "direct_transition": "Echocardiogram",
+      "administration": true
     },
     "Echocardiogram": {
       "type": "Procedure",

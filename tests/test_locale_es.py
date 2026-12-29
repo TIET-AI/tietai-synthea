@@ -28,7 +28,7 @@ REFERENCE_DATE = datetime(2020, 1, 1)
 
 #: The cities the pack covers, each with its one hospital.
 CITIES = ('Madrid', 'Barcelona', 'Valencia', 'Bilbao', 'Sevilla', 'Málaga',
-          'Santiago de Compostela')
+          'Santiago de Compostela', 'Cáceres', 'Badajoz', 'Mérida')
 
 
 def _config(tmp_path=None, export=False, **overrides):
@@ -106,7 +106,7 @@ class TestPack:
 
 
 class TestWhereTheyLive:
-    def test_patients_live_in_the_seven_cities(self, people):
+    def test_patients_live_in_the_pack_cities(self, people):
         for person in people:
             assert person.attributes['urban_area'] in CITIES
             assert person.attributes['zip_code']
@@ -120,6 +120,30 @@ class TestWhereTheyLive:
         people = [generator.generate_person(i) for i in range(6)]
 
         assert {p.attributes['urban_area'] for p in people if p} == {'Bilbao'}
+
+    @pytest.mark.parametrize('city', CITIES)
+    def test_every_city_has_local_geography_demographics_and_hospital(
+        self, city, caplog
+    ):
+        with caplog.at_level('WARNING'):
+            generator = Generator(
+                _options(count=1, min_age=0, max_age=2, city=city),
+                config=_config())
+            person = generator.generate_person(0)
+
+        assert person is not None
+        assert person.attributes['urban_area'] == city
+        assert person.attributes['zip_code'].startswith(
+            person.attributes['region_code'])
+        assert person.attributes['region_code'] in es._foreign_share()
+        assert person.record.encounters
+        for encounter in person.record.encounters:
+            assert encounter.provider is not None
+            assert encounter.provider.name == f'TietAI Hospital {city}'
+        assert not any('No age and sex table for region' in r.message
+                       for r in caplog.records)
+        assert not any('Unknown geography' in r.message
+                       for r in caplog.records)
 
     def test_an_unknown_city_is_a_warning_not_a_silent_fallback(self, caplog):
         with caplog.at_level('WARNING'):

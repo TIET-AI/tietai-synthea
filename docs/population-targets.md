@@ -86,7 +86,7 @@ performed. Omitted strata include all values, including unknown sex/region.
 | `medication_prevalence` | Fraction of living eligible people with a prescription overlapping the window. Administrations alone do not count. An optional selector limits drugs. |
 | `observation_mean` | Mean of each living person's latest numeric matching observation in the window. |
 | `observation_quantile` | Linear-interpolated quantile (`quantile` between zero and one) of those per-person values. |
-| `observation_fraction` | Fraction of those measured people within inclusive `threshold.min`/`threshold.max` bounds. |
+| `observation_fraction` | Fraction of those measured people within inclusive `threshold.min`/`threshold.max` bounds. With `value_codes` instead, fraction whose latest coded answer is one of those codes; no `observation_unit`. |
 | `mortality_rate` | Deaths divided by exposure in person-years during the lookback window, clipped to each person's birth, death and exact attained-age interval. |
 
 Observation metrics require `observation_unit` and a code selector; panel
@@ -110,7 +110,9 @@ measure the available record after observations have been removed.
 US targets use CDC/NHANES diagnosed diabetes, BMI-defined obesity and recent
 prescription use, plus two age-specific mortality rates derived from CDC life
 tables. Spain uses the INE/Ministerio de Sanidad EESE 2020 survey for diagnosed
-diabetes/hypertension, prescription use by sex and adult BMI-defined obesity.
+diabetes/hypertension, prescription use by sex, adult BMI-defined obesity and
+daily smoking, plus homelessness (INE), problem drug use (EDADES) and
+loneliness (Observatorio Estatal de la Soledad No Deseada).
 See [source provenance](../src/synthea/resources/targets/RESOURCES.md).
 
 Diagnosis codes are explicit lists, not a terminology-service descendant
