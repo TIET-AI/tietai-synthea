@@ -3,7 +3,27 @@
   "states": {
     "Initial": {
       "type": "Initial",
-      "direct_transition": "Monotherapy"
+      "conditional_transition": [
+        {
+          "condition": {
+            "condition_type": "Active Condition",
+            "codes": [
+              {
+                "system": "SNOMED-CT",
+                "code": "44054006",
+                "display": "Diabetes mellitus type 2 (disorder)"
+              }
+            ]
+          },
+          "transition": "Monotherapy"
+        },
+        {
+          "transition": "Terminal"
+        }
+      ],
+      "remarks": [
+        "Prediabetes is managed with the care plan alone."
+      ]
     },
     "Monotherapy": {
       "type": "Simple",

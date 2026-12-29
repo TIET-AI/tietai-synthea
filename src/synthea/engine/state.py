@@ -618,6 +618,14 @@ class MedicationOrderState(State):
         if encounter is None:
             return True
 
+        # `withdrawn` is the date the product left the market: it is not ordered
+        # from then on, and nobody is still taking it afterwards.
+        withdrawn = self.definition.get('withdrawn')
+        if withdrawn is not None:
+            withdrawn = datetime.fromisoformat(withdrawn)
+            if time >= withdrawn:
+                return True
+
         medication = person.record.medication_start(
             time, codes[0] if codes else None, encounter,
             administration=bool(self.definition.get('administration')),
@@ -651,6 +659,10 @@ class MedicationOrderState(State):
                 medication.end_time = time + to_timedelta(
                     duration.get('quantity'), duration.get('unit', 'days'),
                 )
+
+        if withdrawn is not None and (
+                medication.end_time is None or medication.end_time > withdrawn):
+            medication.end_time = withdrawn
 
         # Store medication reference
         assign_to = self.definition.get('assign_to_attribute')

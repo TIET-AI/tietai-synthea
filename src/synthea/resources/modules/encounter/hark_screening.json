@@ -64,6 +64,18 @@
       "complex_transition": [
         {
           "condition": {
+            "condition_type": "Not",
+            "condition": {
+              "condition_type": "Attribute",
+              "attribute": "partner_abuse_exposed",
+              "operator": "==",
+              "value": true
+            }
+          },
+          "transition": "Low Score"
+        },
+        {
+          "condition": {
             "condition_type": "Gender",
             "gender": "F"
           },

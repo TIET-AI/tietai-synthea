@@ -23,6 +23,7 @@ from typing import Any, Dict, List, Optional, TYPE_CHECKING
 import yaml
 
 from synthea.helpers.resources import resource_path
+from synthea.world.social import assign_background
 
 logger = logging.getLogger(__name__)
 
@@ -134,6 +135,7 @@ def assign_identity(person: 'Person', pack=None) -> None:
 
     _assign_identifiers(person, pack)
     _assign_social(person, pack)
+    assign_background(person, pack)
 
 
 def _default_pack():

@@ -11,6 +11,7 @@ updated (ISO 13485 4.2 traceability); they are not run at generation time.
 | `build_age_sex.py <data_dir>` | `population_by_age_sex.csv` | INE Estadística Continua de Población, table 56945 |
 | `build_names.py ...` | `names/*.csv` | INE frequent given names and surnames, 1 Jan 2025 |
 | `build_nationality.py ...` | `nationality.csv` | INE table 59591 |
+| `build_education.py <epa_6347.json> <outdir>` | `education.csv` | INE EPA table 6347 |
 | `build_marital.py <src> <src20> <outdir>` | `marital_status.csv` | INE census table 76288 |
 | `build_cohort_fertility.py <src> <src1407> <outdir>` | calibration evidence for `calibration.reproduction.exposure` | INE tables 1406 / 1407 |
 

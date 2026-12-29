@@ -415,7 +415,13 @@
       ],
       "reason": "uti",
       "assign_to_attribute": "UTI_Tx",
-      "direct_transition": "ED Check"
+      "direct_transition": "ED Check",
+      "prescription": {
+        "duration": {
+          "quantity": 5,
+          "unit": "days"
+        }
+      }
     },
     "AmxClav 875, 7 day": {
       "type": "MedicationOrder",

@@ -186,9 +186,66 @@
           "display": "Stress management (procedure)"
         }
       ],
-      "direct_transition": "Init_Med_0"
+      "direct_transition": "Choose_Medication"
+    },
+    "Choose_Medication": {
+      "type": "Simple",
+      "remarks": [
+        "One SSRI at a time: a patient already taking one, for this or another condition, stays on it.",
+        "Equal shares between first-line drugs are an assumption, not a statistic."
+      ],
+      "complex_transition": [
+        {
+          "condition": {
+            "condition_type": "Active Medication",
+            "codes": [
+              {
+                "system": "RxNorm",
+                "code": "312938",
+                "display": "Sertraline 100 MG Oral Tablet"
+              },
+              {
+                "system": "RxNorm",
+                "code": "349332",
+                "display": "escitalopram 10 MG Oral Tablet"
+              },
+              {
+                "system": "RxNorm",
+                "code": "310385",
+                "display": "FLUoxetine 20 MG Oral Capsule"
+              }
+            ]
+          },
+          "transition": "End_Diagnosis_Encounter"
+        },
+        {
+          "distributions": [
+            {
+              "distribution": 0.5,
+              "transition": "Init_Med_0"
+            },
+            {
+              "distribution": 0.5,
+              "transition": "Init_Med_1"
+            }
+          ]
+        }
+      ]
     },
     "Init_Med_0": {
+      "type": "MedicationOrder",
+      "codes": [
+        {
+          "system": "RxNorm",
+          "code": "312938",
+          "display": "Sertraline 100 MG Oral Tablet"
+        }
+      ],
+      "reason": "gad",
+      "assign_to_attribute": "gad_meds",
+      "direct_transition": "End_Diagnosis_Encounter"
+    },
+    "Init_Med_1": {
       "type": "MedicationOrder",
       "codes": [
         {
@@ -228,46 +285,10 @@
       "type": "Encounter",
       "wellness": true,
       "reason": "gad",
-      "direct_transition": "Refill_Med_0"
-    },
-    "Refill_Med_0": {
-      "type": "MedicationOrder",
-      "codes": [
-        {
-          "system": "RxNorm",
-          "code": "349332",
-          "display": "escitalopram 10 MG Oral Tablet"
-        }
-      ],
-      "reason": "gad",
-      "assign_to_attribute": "gad_meds",
-      "direct_transition": "Refill_Med_1"
-    },
-    "Refill_Med_1": {
-      "type": "MedicationOrder",
-      "codes": [
-        {
-          "system": "RxNorm",
-          "code": "312938",
-          "display": "Sertraline 100 MG Oral Tablet"
-        }
-      ],
-      "reason": "gad",
-      "assign_to_attribute": "gad_meds",
-      "direct_transition": "Refill_Med_2"
-    },
-    "Refill_Med_2": {
-      "type": "MedicationOrder",
-      "codes": [
-        {
-          "system": "RxNorm",
-          "code": "866083",
-          "display": "buspirone hydrochloride 10 MG Oral Tablet"
-        }
-      ],
-      "reason": "gad",
-      "assign_to_attribute": "gad_meds",
-      "direct_transition": "End_Followup_Encounter"
+      "direct_transition": "End_Followup_Encounter",
+      "remarks": [
+        "The drug started at diagnosis has no planned end, so a review continues it."
+      ]
     },
     "End_Followup_Encounter": {
       "type": "EncounterEnd",

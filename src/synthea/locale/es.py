@@ -363,6 +363,10 @@ CALIBRATION = {
     # children (derived from INE IDB table 1406; see RESOURCES.md). The US
     # value, 0.3, gave 1.77 births per woman aged 46-60 here; 0.22 gives 1.46.
     'calibration.reproduction.exposure': 0.22,
+    # Women 16-74 who ever had a partner: 28.7% (EEVG 2022). See RESOURCES.md.
+    'calibration.social.partner_abuse_women': 0.287,
+    # Assumption, not a statistic: no official Spanish figure for men.
+    'calibration.social.partner_abuse_men': 0.10,
 }
 
 
@@ -386,6 +390,7 @@ PACK = LocalePack(
     ethnicity_categories=(),
 
     demographics_file='population_by_age_sex.csv',
+    education_file='education.csv',
     geography_file='geography.csv',
     providers_files={'providers/hospitals.csv': 'hospital'},
     payers_file='payers/insurers.csv',
