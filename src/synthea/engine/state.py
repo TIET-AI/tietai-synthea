@@ -88,6 +88,17 @@ def _current_encounter_is(person: 'Person', state_name: str) -> bool:
     return encounter is not None and getattr(encounter, 'name', None) == state_name
 
 
+def _own_encounter_key(person: 'Person', module: 'Module') -> str:
+    """Person-attribute key for the encounter a chain of modules is in.
+
+    ``current_encounter`` is shared by every module. A submodule may open the
+    visit its caller closes, or the reverse, so the owner is the module at the
+    top of the call chain rather than the one holding the state.
+    """
+    stack = getattr(person, '_module_stack', None)
+    return f'{stack[0] if stack else module.name}_own_encounter'
+
+
 def _parse_codes(raw: list) -> list:
     """Convert raw code dicts from JSON to Code instances."""
     result = []
@@ -406,6 +417,7 @@ class EncounterState(State):
 
             # Store current encounter
             person.attributes['current_encounter'] = encounter
+            person.attributes[_own_encounter_key(person, self.module)] = encounter
 
             # Claim anything that has been waiting for this visit to diagnose it.
             for entry in _claim_pending(person, self.module.name, self.name):
@@ -436,6 +448,7 @@ class EncounterState(State):
             encounter.reason = self.definition['reason']
 
         person.attributes['current_encounter'] = encounter
+        person.attributes[_own_encounter_key(person, self.module)] = encounter
 
         for entry in _claim_pending(person, self.module.name, self.name):
             person.record.attach(entry, encounter)
@@ -464,16 +477,23 @@ class EncounterEndState(State):
             # Resumed after the yield: the encounter is already closed.
             return True
 
-        if hasattr(person, 'record') and 'current_encounter' in person.attributes:
-            encounter = person.attributes['current_encounter']
+        # Only the visit this module is in. Another module may have opened a
+        # later one since, and a state catching up after a Delay runs at an
+        # earlier time: ending the shared encounter closed that visit before
+        # it began (#142).
+        encounter = person.attributes.pop(
+            _own_encounter_key(person, self.module), None)
+        if encounter is not None and getattr(person, 'record', None) is not None:
             # A routine check-up belongs to the core encounter module, which
             # closes it; a module that attached to it only leaves it, as in
             # upstream EncounterEnd. Ending it here closed the visit for every
             # module after this one in the same step, and the labs they then
             # recorded on it were never reconciled.
-            if encounter is not person.attributes.get('current_wellness_encounter'):
+            if (encounter is not person.attributes.get('current_wellness_encounter')
+                    and encounter.end_time is None):
                 person.record.encounter_end(encounter, time)
-            del person.attributes['current_encounter']
+            if person.attributes.get('current_encounter') is encounter:
+                del person.attributes['current_encounter']
 
         person.attributes[yielded_key] = True
         return False
