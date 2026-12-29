@@ -14,6 +14,15 @@ All notable changes to PySynthea are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-29
+
+This minor release corrects the clinical consistency of generated records, adds
+Spanish social and lifestyle rates, and extends `synthea validate`. Existing public
+commands remain available. Generated records change for the same seed in every
+locale: keep the original package version and manifest to reproduce an older dataset.
+
+- Spain locale pack: urban areas of Extremadura (Cáceres, Badajoz and Mérida), with
+  their population, nationality and hospital data (#148).
 - Fix encounters that ended before they started (#142). `EncounterEnd` closes the
   visit its own module chain opened, not whichever visit is current, so a state
   catching up after a delay no longer closes another module's later visit. Visits
@@ -1111,7 +1120,8 @@ Carried forward and tracked; none is a regression. See the
 Initial packaged release: Python-native Synthea engine, 99 bundled modules,
 FHIR R4 and JSON export, published to PyPI as `tietai-synthea`.
 
-[Unreleased]: https://github.com/TIET-AI/tietai-synthea/compare/v1.7.0...dev
+[Unreleased]: https://github.com/TIET-AI/tietai-synthea/compare/v1.8.0...dev
+[1.8.0]: https://github.com/TIET-AI/tietai-synthea/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/TIET-AI/tietai-synthea/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/TIET-AI/tietai-synthea/compare/v1.5.0...v1.6.0
 [1.4.1]: https://github.com/TIET-AI/tietai-synthea/compare/v1.4.0...v1.4.1
