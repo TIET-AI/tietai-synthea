@@ -968,6 +968,19 @@ class HealthRecord:
                    and (m.active_at(time) if time is not None else m.end_time is None)
                    for m in self._active_medications.get(str(code.code), []))
 
+    def has_active_condition_code(self, code: str) -> bool:
+        return bool(self._active_conditions.get(code))
+
+    def is_taking(self, code: str, time: datetime) -> bool:
+        """Whether a prescription for this product covers this instant."""
+        return any(m.active_at(time) for m in self._active_medications.get(code, []))
+
+    def stop_taking(self, code: str, time: datetime) -> None:
+        """End every running prescription for this product."""
+        for medication in list(self._active_medications.get(code, [])):
+            if medication.active_at(time):
+                self.medication_end(medication, time)
+
     def has_active_careplan(self, code: Code) -> bool:
         """Whether a care plan with this code is currently active."""
         return bool(self._active_careplans.get(str(code.code)))

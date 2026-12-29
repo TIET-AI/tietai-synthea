@@ -45,6 +45,18 @@ endorse this reuse.
   total 52.0%, men 46.2%, women 57.5%.
 - Page 6: BMI >=30 kg/m2, age 18+: 16.0%. Survey height/weight are reported;
   the generator's recent clinical BMI is only a proxy.
+- Daily smokers, age 15+: 19.8%. Accessed 29 December 2026.
+
+Other Spanish references, accessed 29 December 2026:
+
+- Homelessness: 86.6 per 100,000 inhabitants, people aged 18+ using shelters
+  or canteens in municipalities over 20,000
+  ([INE, Encuesta a las personas sin hogar 2022](https://www.ine.es/prensa/epsh_2022.pdf)).
+- Problem drug use: 1.4% of people aged 15-64 score 4 or more on CAST, i.e.
+  problem cannabis use
+  ([EDADES 2024](https://pnsd.sanidad.gob.es/profesionales/sistemasInformacion/sistemaInformacion/pdf/2024_Informe_Ejecutivo_EDADES_es.pdf), section 2.6).
+- Unwanted loneliness: 20% of people aged 18+
+  ([Barómetro de la soledad no deseada 2024](https://www.soledades.es/estudios/barometro-soledad-no-deseada-espana-2024)).
 
 The Spain pack's urban geographic subset differs from the national household
 survey. The discrepancy is recorded as a limitation, not removed by widening

@@ -23,6 +23,7 @@ from synthea.engine.values import (
     to_timedelta,
     value_for,
 )
+from synthea.world import prescribing
 from synthea.world.dicom import series_uid, sop_instance_uid, study_uid
 from synthea.world.health_record import (
     Allergy,
@@ -531,6 +532,9 @@ class ConditionOnsetState(State):
         if not diagnose_now:
             _defer_diagnosis(person, self.module.name, target_encounter, condition)
 
+        for code in codes:
+            prescribing.stop_contraindicated(person.record, code.code, time)
+
         # Store condition reference
         assign_to = self.definition.get('assign_to_attribute')
         if assign_to:
@@ -618,6 +622,12 @@ class MedicationOrderState(State):
         if encounter is None:
             return True
 
+        if codes and not prescribing.is_available(codes[0].code, time):
+            return True
+        rule = codes and prescribing.contraindicated(person.record, codes[0].code, time)
+        if rule:
+            codes = [Code(**rule['substitute'])]
+
         # `withdrawn` is the date the product left the market: it is not ordered
         # from then on, and nobody is still taking it afterwards.
         withdrawn = self.definition.get('withdrawn')
@@ -663,6 +673,10 @@ class MedicationOrderState(State):
         if withdrawn is not None and (
                 medication.end_time is None or medication.end_time > withdrawn):
             medication.end_time = withdrawn
+
+        if not medication.administration:
+            for code in codes:
+                prescribing.stop_contraindicated(person.record, code.code, time)
 
         # Store medication reference
         assign_to = self.definition.get('assign_to_attribute')

@@ -367,11 +367,22 @@ CALIBRATION = {
     'calibration.social.partner_abuse_women': 0.287,
     # Assumption, not a statistic: no official Spanish figure for men.
     'calibration.social.partner_abuse_men': 0.10,
+    # The rates below are explained, with their sources, in RESOURCES.md.
+    'calibration.social.criminal_record': 0.03,
+    'calibration.social.opioid_misuse_susceptible': 0.5,
+    'calibration.social.homelessness_onset_low_income': 0.0007,
+    'calibration.social.homelessness_onset': 0.00007,
+    'calibration.social.homelessness_exit_temporary': 0.025,
+    'calibration.social.homelessness_exit_chronic': 0.025,
+    'calibration.lifestyle.smoking_initiation': 0.44,
+    'calibration.lifestyle.smoking_quit_weekly': 0.0006,
+    'calibration.cardiovascular.cabg_share': 0.063,
 }
 
 
 PACK = LocalePack(
     targets_file='targets.yml',
+    validation_rules_file='validation/plausibility.yml',
     missingness_rules_file='missingness.yml',
     code='es',
     name='Spain',

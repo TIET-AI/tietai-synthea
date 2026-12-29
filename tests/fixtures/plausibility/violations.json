@@ -66,5 +66,14 @@
     {"resourceType":"Patient","id":"p","birthDate":"1980-01-01"},
     {"resourceType":"Condition","id":"refugee","subject":{"reference":"Patient/p"},"code":{"coding":[{"system":"http://snomed.info/sct","code":"446654005"}]}},
     {"resourceType":"Condition","id":"service","subject":{"reference":"Patient/p"},"code":{"coding":[{"system":"http://snomed.info/sct","code":"1187604002"}]}}
+  ],
+  "medication-on-the-market": [
+    {"resourceType": "Patient", "id": "p", "birthDate": "1950-01-01"},
+    {"resourceType": "MedicationRequest", "id": "early", "status": "stopped", "intent": "order", "subject": {"reference": "Patient/p"}, "authoredOn": "1999-01-01T00:00:00Z", "medicationCodeableConcept": {"coding": [{"system": "http://www.nlm.nih.gov/research/umls/rxnorm", "code": "1591943"}]}}
+  ],
+  "nsaid-contraindicated": [
+    {"resourceType": "Patient", "id": "p", "birthDate": "1950-01-01"},
+    {"resourceType": "Condition", "id": "hf", "subject": {"reference": "Patient/p"}, "onsetDateTime": "2000-01-01T00:00:00Z", "code": {"coding": [{"system": "http://snomed.info/sct", "code": "88805009"}]}},
+    {"resourceType": "MedicationRequest", "id": "nsaid", "status": "stopped", "intent": "order", "subject": {"reference": "Patient/p"}, "authoredOn": "2001-01-01T00:00:00Z", "medicationCodeableConcept": {"coding": [{"system": "http://www.nlm.nih.gov/research/umls/rxnorm", "code": "198014"}]}}
   ]
 }

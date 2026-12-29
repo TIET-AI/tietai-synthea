@@ -87,6 +87,27 @@
         },
         {
           "condition": {
+            "condition_type": "Attribute",
+            "attribute": "ptsd",
+            "operator": "is not nil"
+          },
+          "distributions": [
+            {
+              "transition": "Enter_Directed_Use",
+              "distribution": 0.0162
+            },
+            {
+              "transition": "General_Population",
+              "distribution": 0.9838
+            }
+          ],
+          "remarks": [
+            "17.8% of veterans with PTSD and pain were prescribed an opioid within a year (Seal KH et al.,",
+            "JAMA 2012;307(9):940-7), which is 1.62% a month. This was 50% a month."
+          ]
+        },
+        {
+          "condition": {
             "condition_type": "Socioeconomic Status",
             "category": "High"
           },
@@ -96,8 +117,8 @@
               "transition": "Enter_Directed_Use"
             },
             {
-              "distribution": 0.000003,
-              "transition": "Misuse"
+              "distribution": 3e-06,
+              "transition": "Misuse_Check"
             },
             {
               "distribution": 0.999897,
@@ -116,8 +137,8 @@
               "transition": "Enter_Directed_Use"
             },
             {
-              "distribution": 0.000005,
-              "transition": "Misuse"
+              "distribution": 5e-06,
+              "transition": "Misuse_Check"
             },
             {
               "distribution": 0.999895,
@@ -126,19 +147,22 @@
           ]
         },
         {
-          "condition": {
-            "condition_type": "Attribute",
-            "attribute": "ptsd",
-            "operator": "is not nil"
-          },
+          "remarks": [
+            "Low socioeconomic status had no branch, so the engine fell back on the last one, that of PTSD:",
+            "half of these patients were prescribed an opioid every month. They get the rates of the middle category."
+          ],
           "distributions": [
             {
-              "transition": "Enter_Directed_Use",
-              "distribution": 0.5
+              "distribution": 0.0001,
+              "transition": "Enter_Directed_Use"
             },
             {
-              "transition": "General_Population",
-              "distribution": 0.5
+              "distribution": 5e-06,
+              "transition": "Misuse_Check"
+            },
+            {
+              "distribution": 0.999895,
+              "transition": "General_Population"
             }
           ]
         }
@@ -314,7 +338,7 @@
           "remarks": [
             "0.004%/day = 0.000280/wk"
           ],
-          "transition": "Directed_Use_Overdose"
+          "transition": "Overdose_Check"
         },
         {
           "distribution": 0.0215,
@@ -350,7 +374,7 @@
       "remarks": [
         "Note that the variable is not reset on this sequence, because we still want to know which medication they were on"
       ],
-      "direct_transition": "Misuse"
+      "direct_transition": "Misuse_Check"
     },
     "Misuse": {
       "type": "Delay",
@@ -820,7 +844,22 @@
         "low": 5,
         "high": 9
       },
-      "direct_transition": "Directed_Use_Prescription2"
+      "conditional_transition": [
+        {
+          "transition": "Directed_Use_Prescription3",
+          "condition": {
+            "condition_type": "Date",
+            "operator": "<",
+            "year": 2011
+          },
+          "remarks": [
+            "The abuse-deterrent formulation was approved in April 2010."
+          ]
+        },
+        {
+          "transition": "Directed_Use_Prescription2"
+        }
+      ]
     },
     "Pain_Vital_3": {
       "type": "Observation",
@@ -941,6 +980,58 @@
       "type": "ConditionEnd",
       "direct_transition": "End_Directed_Use_Overdose_Encounter",
       "condition_onset": "Directed_Use_Overdose"
+    },
+    "Misuse_Check": {
+      "type": "Simple",
+      "remarks": [
+        "Whether prescribed opioids turn into misuse is settled once per person, by",
+        "calibration.social.opioid_misuse_susceptible, and not before adulthood."
+      ],
+      "conditional_transition": [
+        {
+          "transition": "Misuse",
+          "condition": {
+            "condition_type": "And",
+            "conditions": [
+              {
+                "condition_type": "Attribute",
+                "attribute": "opioid_misuse_susceptible",
+                "operator": "==",
+                "value": true
+              },
+              {
+                "condition_type": "Age",
+                "operator": ">=",
+                "quantity": 18,
+                "unit": "years"
+              }
+            ]
+          }
+        },
+        {
+          "transition": "Reset_Opioid_var_Towards_Gen_Pop"
+        }
+      ]
+    },
+    "Overdose_Check": {
+      "type": "Simple",
+      "remarks": [
+        "Overdose while taking opioids as prescribed is limited to the same people as misuse."
+      ],
+      "conditional_transition": [
+        {
+          "transition": "Directed_Use_Overdose",
+          "condition": {
+            "condition_type": "Attribute",
+            "attribute": "opioid_misuse_susceptible",
+            "operator": "==",
+            "value": true
+          }
+        },
+        {
+          "transition": "Directed_Use"
+        }
+      ]
     }
   },
   "gmf_version": 1

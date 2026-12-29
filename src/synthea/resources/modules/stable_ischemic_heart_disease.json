@@ -103,7 +103,7 @@
           "distribution": 0.99
         },
         {
-          "transition": "CABG",
+          "transition": "Revascularisation",
           "distribution": 0.01
         }
       ]
@@ -116,7 +116,7 @@
           "distribution": 0.99
         },
         {
-          "transition": "CABG",
+          "transition": "Revascularisation",
           "distribution": 0.01
         }
       ]
@@ -131,7 +131,23 @@
     },
     "Symptoms_Continue": {
       "type": "Simple",
-      "direct_transition": "CABG"
+      "remarks": [
+        "Symptoms that persist on medical therapy lead to revascularisation in a share of patients.",
+        "This went straight to bypass surgery, so every patient with ischaemic heart disease had one."
+      ],
+      "distributed_transition": [
+        {
+          "distribution": {
+            "attribute": "calibration.cardiovascular.stable_revascularisation",
+            "default": 0.25
+          },
+          "transition": "Revascularisation"
+        },
+        {
+          "distribution": 1,
+          "transition": "Terminal"
+        }
+      ]
     },
     "CABG": {
       "type": "CallSubmodule",
@@ -238,6 +254,104 @@
         "quantity": 1
       },
       "direct_transition": "Diagnosis_Encounter"
+    },
+    "Revascularisation": {
+      "type": "Simple",
+      "remarks": [
+        "Bypass surgery dates from the late 1960s and coronary angioplasty from 1977."
+      ],
+      "complex_transition": [
+        {
+          "condition": {
+            "condition_type": "Date",
+            "operator": "<",
+            "year": 1968
+          },
+          "transition": "Terminal"
+        },
+        {
+          "condition": {
+            "condition_type": "Date",
+            "operator": "<",
+            "year": 1980
+          },
+          "transition": "CABG"
+        },
+        {
+          "distributions": [
+            {
+              "distribution": {
+                "attribute": "calibration.cardiovascular.cabg_share",
+                "default": 0.1
+              },
+              "transition": "CABG"
+            },
+            {
+              "distribution": 1,
+              "transition": "PCI_Admission"
+            }
+          ]
+        }
+      ]
+    },
+    "PCI_Admission": {
+      "type": "Encounter",
+      "encounter_class": "inpatient",
+      "reason": "IHD_Start",
+      "codes": [
+        {
+          "system": "SNOMED-CT",
+          "code": "32485007",
+          "display": "Hospital admission (procedure)"
+        }
+      ],
+      "direct_transition": "Coronary_Angiography"
+    },
+    "Coronary_Angiography": {
+      "type": "Procedure",
+      "codes": [
+        {
+          "system": "SNOMED-CT",
+          "code": "33367005",
+          "display": "Angiography of coronary artery (procedure)"
+        }
+      ],
+      "duration": {
+        "low": 30,
+        "high": 60,
+        "unit": "minutes"
+      },
+      "reason": "IHD_Start",
+      "direct_transition": "PCI"
+    },
+    "PCI": {
+      "type": "Procedure",
+      "codes": [
+        {
+          "system": "SNOMED-CT",
+          "code": "415070008",
+          "display": "Percutaneous coronary intervention (procedure)"
+        }
+      ],
+      "duration": {
+        "low": 45,
+        "high": 90,
+        "unit": "minutes"
+      },
+      "reason": "IHD_Start",
+      "direct_transition": "PCI_Stay"
+    },
+    "PCI_Stay": {
+      "type": "Delay",
+      "exact": {
+        "quantity": 1,
+        "unit": "days"
+      },
+      "direct_transition": "PCI_Discharge"
+    },
+    "PCI_Discharge": {
+      "type": "EncounterEnd",
+      "direct_transition": "Terminal"
     }
   },
   "gmf_version": 2

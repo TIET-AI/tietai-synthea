@@ -208,12 +208,15 @@
       "type": "Simple",
       "distributed_transition": [
         {
-          "transition": "Cardiology",
-          "distribution": 0.9
+          "transition": "Cardiac_Surgery",
+          "distribution": {
+            "attribute": "calibration.cardiovascular.cabg_share",
+            "default": 0.1
+          }
         },
         {
-          "transition": "Cardiac_Surgery",
-          "distribution": 0.1
+          "transition": "Cardiology",
+          "distribution": 1
         }
       ]
     },

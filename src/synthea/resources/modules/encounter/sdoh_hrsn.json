@@ -1991,51 +1991,149 @@
     },
     "Q16M": {
       "type": "Simple",
-      "distributed_transition": [
+      "remarks": [
+        "Set once per person in synthea.world.social, from calibration.social.isolation_*."
+      ],
+      "complex_transition": [
         {
-          "transition": "A16_LessThanOne",
-          "distribution": 0.065
+          "condition": {
+            "condition_type": "Attribute",
+            "attribute": "social_contact_married",
+            "operator": "==",
+            "value": "isolated"
+          },
+          "distributions": [
+            {
+              "transition": "A16_NotAnswer",
+              "distribution": 0.005
+            },
+            {
+              "transition": "A16_LessThanOne",
+              "distribution": 0.995
+            }
+          ]
         },
         {
-          "transition": "A16_OneOrTwo",
-          "distribution": 0.065
+          "condition": {
+            "condition_type": "Attribute",
+            "attribute": "social_contact_married",
+            "operator": "==",
+            "value": "limited"
+          },
+          "distributions": [
+            {
+              "transition": "A16_NotAnswer",
+              "distribution": 0.005
+            },
+            {
+              "transition": "A16_OneOrTwo",
+              "distribution": 0.995
+            }
+          ]
         },
         {
-          "transition": "A16_ThreeToFive",
-          "distribution": 0.4325
+          "condition": {
+            "condition_type": "Attribute",
+            "attribute": "social_contact_married",
+            "operator": "==",
+            "value": "regular"
+          },
+          "distributions": [
+            {
+              "transition": "A16_NotAnswer",
+              "distribution": 0.005
+            },
+            {
+              "transition": "A16_ThreeToFive",
+              "distribution": 0.995
+            }
+          ]
         },
         {
-          "transition": "A16_FiveOrMore",
-          "distribution": 0.4325
-        },
-        {
-          "transition": "A16_NotAnswer",
-          "distribution": 0.005
+          "distributions": [
+            {
+              "transition": "A16_NotAnswer",
+              "distribution": 0.005
+            },
+            {
+              "transition": "A16_FiveOrMore",
+              "distribution": 0.995
+            }
+          ]
         }
       ]
     },
     "Q16O": {
       "type": "Simple",
-      "distributed_transition": [
+      "remarks": [
+        "Set once per person in synthea.world.social, from calibration.social.isolation_*."
+      ],
+      "complex_transition": [
         {
-          "transition": "A16_LessThanOne",
-          "distribution": 0.165
+          "condition": {
+            "condition_type": "Attribute",
+            "attribute": "social_contact_unmarried",
+            "operator": "==",
+            "value": "isolated"
+          },
+          "distributions": [
+            {
+              "transition": "A16_NotAnswer",
+              "distribution": 0.005
+            },
+            {
+              "transition": "A16_LessThanOne",
+              "distribution": 0.995
+            }
+          ]
         },
         {
-          "transition": "A16_OneOrTwo",
-          "distribution": 0.165
+          "condition": {
+            "condition_type": "Attribute",
+            "attribute": "social_contact_unmarried",
+            "operator": "==",
+            "value": "limited"
+          },
+          "distributions": [
+            {
+              "transition": "A16_NotAnswer",
+              "distribution": 0.005
+            },
+            {
+              "transition": "A16_OneOrTwo",
+              "distribution": 0.995
+            }
+          ]
         },
         {
-          "transition": "A16_ThreeToFive",
-          "distribution": 0.3325
+          "condition": {
+            "condition_type": "Attribute",
+            "attribute": "social_contact_unmarried",
+            "operator": "==",
+            "value": "regular"
+          },
+          "distributions": [
+            {
+              "transition": "A16_NotAnswer",
+              "distribution": 0.005
+            },
+            {
+              "transition": "A16_ThreeToFive",
+              "distribution": 0.995
+            }
+          ]
         },
         {
-          "transition": "A16_FiveOrMore",
-          "distribution": 0.3325
-        },
-        {
-          "transition": "A16_NotAnswer",
-          "distribution": 0.005
+          "distributions": [
+            {
+              "transition": "A16_NotAnswer",
+              "distribution": 0.005
+            },
+            {
+              "transition": "A16_FiveOrMore",
+              "distribution": 0.995
+            }
+          ]
         }
       ]
     },
@@ -2184,12 +2282,16 @@
     },
     "Q18": {
       "type": "Simple",
+      "remarks": [
+        "Set once per person in synthea.world.social, from calibration.social.criminal_record."
+      ],
       "complex_transition": [
         {
           "condition": {
             "condition_type": "Attribute",
-            "attribute": "criminal_record",
-            "operator": "is not nil"
+            "attribute": "criminal_background",
+            "operator": "==",
+            "value": true
           },
           "transition": "A18_Yes"
         },
@@ -2200,12 +2302,8 @@
               "distribution": 0.005
             },
             {
-              "transition": "A18_Yes",
-              "distribution": 0.011
-            },
-            {
               "transition": "A18_No",
-              "distribution": 0.984
+              "distribution": 0.995
             }
           ]
         }

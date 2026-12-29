@@ -8,7 +8,7 @@
   "states": {
     "Initial": {
       "type": "Initial",
-      "direct_transition": "Potential_Homelessness"
+      "direct_transition": "Adult"
     },
     "Potential_Homelessness": {
       "type": "Delay",
@@ -54,24 +54,30 @@
           },
           "distributions": [
             {
-              "distribution": 0.990025,
-              "transition": "Potential_Homelessness"
+              "distribution": {
+                "attribute": "calibration.social.homelessness_onset_low_income",
+                "default": 0.009975
+              },
+              "transition": "Begin_Homelessness"
             },
             {
-              "distribution": 0.009975,
-              "transition": "Begin_Homelessness"
+              "distribution": 1,
+              "transition": "Potential_Homelessness"
             }
           ]
         },
         {
           "distributions": [
             {
-              "distribution": 0.999,
-              "transition": "Potential_Homelessness"
+              "distribution": {
+                "attribute": "calibration.social.homelessness_onset",
+                "default": 0.001
+              },
+              "transition": "Begin_Homelessness"
             },
             {
-              "distribution": 0.001,
-              "transition": "Begin_Homelessness"
+              "distribution": 1,
+              "transition": "Potential_Homelessness"
             }
           ]
         }
@@ -148,11 +154,14 @@
               "transition": "Visit_Homeless_Shelter"
             },
             {
-              "distribution": 0.16,
+              "distribution": {
+                "attribute": "calibration.social.homelessness_exit_temporary",
+                "default": 0.16
+              },
               "transition": "End_Homelessness"
             },
             {
-              "distribution": 0.4,
+              "distribution": 1,
               "transition": "Living_Homeless"
             }
           ]
@@ -177,11 +186,14 @@
               "transition": "Visit_Homeless_Shelter"
             },
             {
-              "distribution": 0.08,
+              "distribution": {
+                "attribute": "calibration.social.homelessness_exit_chronic",
+                "default": 0.08
+              },
               "transition": "End_Homelessness"
             },
             {
-              "distribution": 0.6,
+              "distribution": 1,
               "transition": "Living_Homeless"
             }
           ]
@@ -442,6 +454,19 @@
       "type": "ConditionEnd",
       "direct_transition": "Potential_Homelessness",
       "condition_onset": "Homeless_Condition"
+    },
+    "Adult": {
+      "type": "Guard",
+      "allow": {
+        "condition_type": "Age",
+        "operator": ">=",
+        "quantity": 18,
+        "unit": "years"
+      },
+      "remarks": [
+        "The rates describe adults on their own; a child does not become homeless independently of a family, which Synthea does not model."
+      ],
+      "direct_transition": "Potential_Homelessness"
     }
   },
   "gmf_version": 1

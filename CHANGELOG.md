@@ -33,6 +33,26 @@ All notable changes to PySynthea are recorded here. The format follows
     Locale packs can supply `education_file`; Spain does, from INE.
   - `synthea validate` gains seven error rules for the above, and rule kinds that
     compare entries of the same patient.
+- Clinical consistency, second part of #149. Seeded outputs change in every locale.
+  - Medicines are not ordered before their newest ingredient was approved
+    (`medication_availability.csv`, 316 products, from Drugs@FDA). Patients who died
+    in 1983 no longer take a drug of 1996.
+  - Naproxen and ibuprofen are replaced by paracetamol, and stopped, with heart
+    failure, CKD stage 4-5, a calcineurin inhibitor or warfarin
+    (`medication_contraindications.yml`).
+  - Persisting stable angina no longer always ends in bypass surgery: a quarter are
+    revascularised, mostly by stent. New settings
+    `calibration.cardiovascular.{stable_revascularisation,cabg_share}`.
+  - Opioid module: people of low socioeconomic status had no branch of their own and
+    fell into that of PTSD, a 50% chance of a prescription every month. They get the
+    middle category's rates, and PTSD a rate with a source. Misuse starts at 18.
+  - Criminal record and social isolation are drawn once per person; marital status is
+    now read (it never matched, so everyone was screened as unmarried).
+    Homelessness starts at 18. Spanish rates for these, for opioid misuse and for
+    smoking; new `calibration.social.*` and `calibration.lifestyle.*` settings.
+  - `synthea validate` checks market dates, NSAID contraindications and, for Spain,
+    population shares (`population_prevalence`, a warning). Population targets accept
+    `value_codes`, the share of a coded answer.
 
 ## [1.7.0] - 2026-11-30
 
