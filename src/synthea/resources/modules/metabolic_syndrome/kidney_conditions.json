@@ -1851,6 +1851,25 @@
       "conditional_transition": [
         {
           "condition": {
+            "condition_type": "Not",
+            "condition": {
+              "condition_type": "Active Condition",
+              "codes": [
+                {
+                  "system": "SNOMED-CT",
+                  "code": "44054006",
+                  "display": "Diabetes mellitus type 2 (disorder)"
+                }
+              ]
+            }
+          },
+          "remarks": [
+            "Kidney disease is only attributed to diabetes once diabetes has been diagnosed."
+          ],
+          "transition": "Check_End_Stage_Renal_Disease"
+        },
+        {
+          "condition": {
             "condition_type": "And",
             "conditions": [
               {

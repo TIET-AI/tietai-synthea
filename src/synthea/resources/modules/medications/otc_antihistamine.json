@@ -279,7 +279,8 @@
       "prescription": {
         "as_needed": true
       },
-      "direct_transition": "OTC_Anthistamine_Terminal"
+      "direct_transition": "OTC_Anthistamine_Terminal",
+      "withdrawn": "1999-06-18"
     },
     "Prescribe_Terfenadine": {
       "type": "MedicationOrder",
@@ -299,7 +300,8 @@
       "prescription": {
         "as_needed": true
       },
-      "direct_transition": "OTC_Anthistamine_Terminal"
+      "direct_transition": "OTC_Anthistamine_Terminal",
+      "withdrawn": "1998-02-01"
     },
     "Prescribe_Loratadine": {
       "type": "Simple",

@@ -185,6 +185,14 @@ class LocalePack:
 
     ethnicity_categories: Sequence[str] = ()
 
+    education_file: Optional[str] = None
+    """Highest level of education by sex and age, relative to the pack root.
+
+    CSV with the header `sex,age_low,age_high,less_than_hs,hs_degree,higher`:
+    one row per sex (`M`/`F`) and age band, the last three columns counts of
+    people. An open-ended top band leaves `age_high` empty. None leaves the
+    `education` attribute unset."""
+
     # ------------------------------------------------------------------
     # Data files, relative to the pack's own resource root
     # ------------------------------------------------------------------

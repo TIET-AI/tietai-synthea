@@ -583,7 +583,13 @@
         }
       ],
       "direct_transition": "Ear_Infection_Antibiotic_Terminal",
-      "assign_to_attribute": "antibiotic_prescription"
+      "assign_to_attribute": "antibiotic_prescription",
+      "prescription": {
+        "duration": {
+          "quantity": 10,
+          "unit": "days"
+        }
+      }
     },
     "Adult_Azithromycin": {
       "type": "MedicationOrder",
@@ -596,7 +602,13 @@
         }
       ],
       "direct_transition": "Ear_Infection_Antibiotic_Terminal",
-      "assign_to_attribute": "antibiotic_prescription"
+      "assign_to_attribute": "antibiotic_prescription",
+      "prescription": {
+        "duration": {
+          "quantity": 5,
+          "unit": "days"
+        }
+      }
     }
   },
   "gmf_version": 2

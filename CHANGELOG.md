@@ -19,6 +19,20 @@ All notable changes to PySynthea are recorded here. The format follows
   catching up after a delay no longer closes another module's later visit. Visits
   are also no longer left open for years after another module closed the wrong one.
   Seeded outputs change: encounter periods, and care recorded during those visits.
+- Clinical consistency, first part of #149. Seeded outputs change in every locale.
+  - Medicines: every open course ends at death; thrombolysis for stroke is an
+    administration; sinusitis, pneumonia, ear-infection and UTI antibiotics without
+    a duration now have one; astemizole and terfenadine stop when withdrawn.
+    `MedicationOrder` states accept a `withdrawn` date.
+  - Depression, anxiety and PTSD prescribe one SSRI. Every review used to add the
+    next drug, so patients took up to three at once.
+  - Diabetic complications and insulin require a diabetes diagnosis.
+  - Refugee background, education and exposure to partner abuse are drawn once per
+    person (`synthea.world.social`) instead of at each screening. New settings:
+    `calibration.social.{refugee_foreign,refugee_native,partner_abuse_women,partner_abuse_men}`.
+    Locale packs can supply `education_file`; Spain does, from INE.
+  - `synthea validate` gains seven error rules for the above, and rule kinds that
+    compare entries of the same patient.
 
 ## [1.7.0] - 2026-11-30
 

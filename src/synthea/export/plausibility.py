@@ -44,6 +44,11 @@ def load_rules(locale, extra=()):
                     "sex_code": common | selectors | {"resource_types", "expected_gender"},
                     "age_code": common | selectors | {"resource_types", "min_age", "max_age"},
                     "quantity": common | selectors | {"units", "min", "max"},
+                    "medication_life": common,
+                    "active_medication": common | selectors | {"max_active"},
+                    "withdrawn_medication": common | selectors | {"withdrawn"},
+                    "requires_condition": common | selectors | {"other_codes"},
+                    "excludes_condition": common | selectors | {"other_codes"},
                 }
                 if set(rule) - allowed[rule["kind"]]:
                     raise PlausibilityError("Fields do not apply to rule kind: " + rule["id"])
@@ -117,6 +122,10 @@ def _coded(resource, rule):
         c.get("system") == rule["system"] and c.get("code") in rule["codes"]
         for c in resource.get("code", {}).get("coding", [])
     )
+
+
+def _medication_coded(resource, rule):
+    return _coded({"code": resource.get("medicationCodeableConcept", {})}, rule)
 
 
 def _age(event, birth):
@@ -248,6 +257,95 @@ class Validator:
                     self.patient_rule(resource, patient, file, rule)
                 elif category == "quantity" and kind == "Observation":
                     self.quantity(resource, file, rule)
+        self.patient_records(resources, index, file)
+
+    def patient_records(self, resources, index, file):
+        """Rules that compare entries of one patient with each other."""
+        records = {}
+        for resource in resources:
+            kind = resource["resourceType"]
+            if kind not in ("MedicationRequest", "Condition", "Encounter"):
+                continue
+            patient = self.resolve(resource.get("subject", {}).get("reference"), index, resource)
+            if patient is None or patient.get("resourceType") != "Patient":
+                continue
+            record = records.setdefault(patient["id"], {"Patient": patient})
+            record.setdefault(kind, []).append(resource)
+        for record in records.values():
+            for rule in self.rules:
+                if rule["kind"] in ("medication_life", "active_medication", "withdrawn_medication"):
+                    self.medication_rule(record, file, rule)
+                elif rule["kind"] in ("requires_condition", "excludes_condition"):
+                    self.condition_rule(record, file, rule)
+
+    def medication_rule(self, record, file, rule):
+        requests = record.get("MedicationRequest", [])
+        if "codes" in rule:
+            requests = [r for r in requests if _medication_coded(r, rule)]
+        self.checked[rule["id"]] += len(requests)
+        active = [r for r in requests if r.get("status") == "active"]
+        if rule["kind"] == "active_medication":
+            products = {
+                c["code"]: r
+                for r in active
+                for c in r["medicationCodeableConcept"]["coding"]
+                if c.get("code") in rule["codes"]
+            }
+            if len(products) > rule["max_active"]:
+                self.issue(
+                    rule,
+                    file,
+                    next(iter(products.values())),
+                    f"{len(products)} active at once: " + ", ".join(sorted(products)),
+                    "/status",
+                )
+            return
+        if rule["kind"] == "medication_life":
+            patient = record["Patient"]
+            limit = self.parsed_time(
+                patient.get("deceasedDateTime"), rule, file, patient, "/deceasedDateTime"
+            )
+            if limit is None:
+                return
+            ordered, taken, current = "Ordered after death", "Active after death", True
+        else:
+            limit = time_interval(rule["withdrawn"])
+            ordered, taken = "Ordered after withdrawal", "Active after withdrawal"
+            # An open course is only contradictory once the record itself
+            # runs past the date: a run may end before the withdrawal.
+            starts = [
+                self.parsed_time(
+                    e.get("period", {}).get("start"), rule, file, e, "/period/start"
+                )
+                for e in record.get("Encounter", [])
+            ]
+            current = any(s and s[0] > limit[1] for s in starts)
+        for request in requests:
+            moment = self.parsed_time(
+                request.get("authoredOn"), rule, file, request, "/authoredOn"
+            )
+            if moment and moment[0] > limit[1]:
+                self.issue(rule, file, request, ordered, "/authoredOn")
+            elif current and request.get("status") == "active":
+                self.issue(rule, file, request, taken, "/status")
+
+    def condition_rule(self, record, file, rule):
+        conditions = record.get("Condition", [])
+        matching = [c for c in conditions if _coded(c, rule)]
+        self.checked[rule["id"]] += len(matching)
+        other = any(_coded(c, dict(rule, codes=rule["other_codes"])) for c in conditions)
+        if matching and other != (rule["kind"] == "requires_condition"):
+            self.issue(
+                rule,
+                file,
+                matching[0],
+                (
+                    "Finding excludes another one in the same record"
+                    if other
+                    else "Complication recorded without its underlying diagnosis"
+                ),
+                "/code",
+            )
 
     def record_coverage(self, resource):
         kind = resource["resourceType"]

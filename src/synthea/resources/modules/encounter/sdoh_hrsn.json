@@ -2289,12 +2289,25 @@
     },
     "Q19": {
       "type": "Simple",
+      "remarks": [
+        "refugee_background is drawn once per person, not at every screening.",
+        "Service in the country's own forces and refugee status exclude each other."
+      ],
       "complex_transition": [
         {
           "condition": {
             "condition_type": "Attribute",
-            "attribute": "refugee",
+            "attribute": "veteran",
             "operator": "is not nil"
+          },
+          "transition": "A19_No"
+        },
+        {
+          "condition": {
+            "condition_type": "Attribute",
+            "attribute": "refugee_background",
+            "operator": "==",
+            "value": true
           },
           "transition": "A19_Yes"
         },
@@ -2305,34 +2318,8 @@
               "distribution": 0.005
             },
             {
-              "transition": "A19_Yes",
-              "distribution": 0.00011
-            },
-            {
               "transition": "A19_No",
-              "distribution": 0.99489
-            }
-          ],
-          "condition": {
-            "condition_type": "Attribute",
-            "attribute": "birth_country",
-            "operator": "==",
-            "value": "US"
-          }
-        },
-        {
-          "distributions": [
-            {
-              "transition": "A19_NotAnswer",
-              "distribution": 0.005
-            },
-            {
-              "transition": "A19_Yes",
-              "distribution": 0.05
-            },
-            {
-              "transition": "A19_No",
-              "distribution": 0.945
+              "distribution": 0.995
             }
           ]
         }
@@ -2448,6 +2435,18 @@
       "complex_transition": [
         {
           "condition": {
+            "condition_type": "Not",
+            "condition": {
+              "condition_type": "Attribute",
+              "attribute": "partner_abuse_exposed",
+              "operator": "==",
+              "value": true
+            }
+          },
+          "transition": "A21_No"
+        },
+        {
+          "condition": {
             "condition_type": "Gender",
             "gender": "F"
           },
@@ -2474,6 +2473,9 @@
             }
           ]
         }
+      ],
+      "remarks": [
+        "partner_abuse_exposed is drawn once per person, so repeated screening cannot exceed the lifetime prevalence."
       ]
     },
     "A20_NotAnswer": {

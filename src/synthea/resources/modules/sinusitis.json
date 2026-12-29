@@ -214,7 +214,13 @@
           "display": "Amoxicillin 250 MG / Clavulanate 125 MG Oral Tablet"
         }
       ],
-      "direct_transition": "End_Encounter"
+      "direct_transition": "End_Encounter",
+      "prescription": {
+        "duration": {
+          "quantity": 10,
+          "unit": "days"
+        }
+      }
     },
     "End_Encounter": {
       "type": "EncounterEnd",
@@ -539,7 +545,13 @@
           "display": "doxycycline hyclate 100 MG"
         }
       ],
-      "direct_transition": "End_Encounter"
+      "direct_transition": "End_Encounter",
+      "prescription": {
+        "duration": {
+          "quantity": 10,
+          "unit": "days"
+        }
+      }
     },
     "Nebulizer": {
       "type": "Device",

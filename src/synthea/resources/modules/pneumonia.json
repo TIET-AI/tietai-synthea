@@ -178,7 +178,13 @@
       ],
       "reason": "pneumonia",
       "assign_to_attribute": "pneumonia_meds",
-      "direct_transition": "Init_Med_1"
+      "direct_transition": "Init_Med_1",
+      "prescription": {
+        "duration": {
+          "quantity": 5,
+          "unit": "days"
+        }
+      }
     },
     "Init_Med_1": {
       "type": "MedicationOrder",
@@ -191,7 +197,13 @@
       ],
       "reason": "pneumonia",
       "assign_to_attribute": "pneumonia_meds",
-      "direct_transition": "End_Diagnosis_Encounter"
+      "direct_transition": "End_Diagnosis_Encounter",
+      "prescription": {
+        "duration": {
+          "quantity": 7,
+          "unit": "days"
+        }
+      }
     },
     "End_Diagnosis_Encounter": {
       "type": "EncounterEnd",

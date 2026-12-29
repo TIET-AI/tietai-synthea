@@ -306,7 +306,7 @@
     },
     "end re_evaluation_medication": {
       "type": "MedicationEnd",
-      "direct_transition": "MDD Medication Order",
+      "direct_transition": "MDD_SSRI_Check",
       "referenced_by_attribute": "ssri"
     },
     "MDD Episode": {
@@ -440,7 +440,7 @@
           }
         },
         {
-          "transition": "MDD Medication Order",
+          "transition": "MDD_SSRI_Check",
           "condition": {
             "condition_type": "Attribute",
             "attribute": "ssri",
@@ -529,6 +529,49 @@
         }
       ]
     },
+    "MDD_SSRI_Check": {
+      "type": "Simple",
+      "remarks": [
+        "Do not add a second SSRI to one already being taken."
+      ],
+      "complex_transition": [
+        {
+          "condition": {
+            "condition_type": "Active Medication",
+            "codes": [
+              {
+                "system": "RxNorm",
+                "code": "312938",
+                "display": "Sertraline 100 MG Oral Tablet"
+              },
+              {
+                "system": "RxNorm",
+                "code": "349332",
+                "display": "escitalopram 10 MG Oral Tablet"
+              },
+              {
+                "system": "RxNorm",
+                "code": "310385",
+                "display": "FLUoxetine 20 MG Oral Capsule"
+              }
+            ]
+          },
+          "distributions": [
+            {
+              "transition": "end_Psych_encounter",
+              "distribution": 0.5
+            },
+            {
+              "transition": "MDD Chronic Pain Med",
+              "distribution": 0.5
+            }
+          ]
+        },
+        {
+          "transition": "MDD Medication Order"
+        }
+      ]
+    },
     "MDD Medication Order": {
       "type": "MedicationOrder",
       "codes": [
@@ -583,7 +626,7 @@
           }
         },
         {
-          "transition": "MDD Medication Order",
+          "transition": "MDD_SSRI_Check",
           "condition": {
             "condition_type": "Attribute",
             "attribute": "ssri",

@@ -42,7 +42,7 @@ locale is used. `--locale es` selects it explicitly for standalone exports.
 ## Default rules and their limits
 
 The packaged [YAML table](../src/synthea/resources/validation/plausibility.yml)
-records a source, rationale and severity for each of nine rules.
+records a source, rationale and severity for each of sixteen rules.
 
 | Rule | Severity | What it checks |
 | --- | --- | --- |
@@ -55,6 +55,12 @@ records a source, rationale and severity for each of nine rules.
 | Oxygen saturation | Error | Selected LOINCs in percent must lie between 0 and 100 |
 | Heart rate | Error | LOINC 8867-4 in `/min` must be nonnegative |
 | Glucose concentration | Error | Selected mass-concentration LOINCs in `mg/dL` must be nonnegative |
+| Medication after death | Error | No MedicationRequest ordered after, or still active at, death |
+| Thrombolytic not long-term | Error | Alteplase is never an active MedicationRequest |
+| Single SSRI | Error | At most one of sertraline, escitalopram and fluoxetine active |
+| Astemizole / terfenadine withdrawn (two rules) | Error | Not ordered after withdrawal, nor active in a record that runs past it |
+| Diabetic complication diagnosis | Error | A "due to diabetes" condition needs a diabetes diagnosis in the record |
+| Refugee not in national service | Error | The two findings do not appear in the same record |
 
 Chronology preserves partial-date precision and compares timezone-qualified
 timestamps in UTC. Only definite ordering contradictions fail. This synthetic

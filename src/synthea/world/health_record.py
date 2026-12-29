@@ -989,6 +989,10 @@ class HealthRecord:
         if death is not None:
             time = min(time, death)
             self._discard_after_death(death)
+            # Nobody takes a drug after death, planned end or not.
+            for medication in self.medications:
+                if medication.end_time is None or medication.end_time > death:
+                    self.medication_end(medication, death)
         # End any active encounters
         if self.current_encounter:
             self.encounter_end(self.current_encounter, time)

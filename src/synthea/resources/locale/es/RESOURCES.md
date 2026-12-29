@@ -171,6 +171,22 @@ precisely enough to repeat it.
   `L` row. 16+ is the closest adult cut INE publishes; the engine assigns
   marital status at 18.
 
+## `education.csv`
+
+- **Source.** INE Encuesta de Población Activa (EPA) table **6347**,
+  population aged 16 and over by highest level of education, sex and age,
+  national total, thousands of people, **2023 Q4** (the last period in the
+  table). Fetched 2026-12-29 from `servicios.ine.es`; built by
+  `tools/locale/es/build_education.py`.
+- **Transformation.** Seven INE levels grouped into three. `higher` is
+  "Educación superior"; `hs_degree` is upper secondary, general or vocational;
+  `less_than_hs` is everything below, **including lower secondary (ESO)**,
+  which the screening module can only record as "Only received primary school
+  education". Bands below 25 are dropped because attainment is not settled:
+  younger people are given the 25-29 shares.
+- **Use.** Drawn once per person from the band of their age at the reference
+  date. Higher education is 35.6% of people aged 25 and over.
+
 ## `nationality.csv`
 
 - **Source.** INE ECP table **59591** "Población residente por fecha, sexo,
@@ -258,6 +274,25 @@ nor the CNMC numbering register has one.
 - **Email.** Addresses use `example.com` (RFC 2606).
 
 ## Calibration
+
+**`calibration.social.partner_abuse_women = 0.287`** (US value 0.473, any
+contact sexual violence, physical violence or stalking by an intimate partner
+in the lifetime, CDC NISVS 2016/2017). Share of women aged 16-74 who ever had
+a partner and suffered partner violence at some point in life: Encuesta
+Europea de Violencia de Género 2022, Delegación del Gobierno contra la
+Violencia de Género. The denominator excludes women who never had a partner.
+
+**`calibration.social.partner_abuse_men = 0.10`** (US value 0.442, same CDC
+source). **Assumption, not a statistic**: no official Spanish figure for men
+was found. Replace it when one is available.
+
+Both are ceilings on lifetime exposure, drawn once per person; the finding is
+recorded when a screening detects it, so recorded prevalence is lower.
+
+**Refugee background** keeps the module's own rates, 5% of foreign nationals
+and 0.011% of nationals (`calibration.social.refugee_foreign`,
+`calibration.social.refugee_native`), now drawn once per person instead of at
+every screening. With 14.93% foreign nationals that is about 0.8% of people.
 
 **`calibration.reproduction.exposure = 0.22`** (bundled US value 0.3).
 
