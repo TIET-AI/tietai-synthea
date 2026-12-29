@@ -1,5 +1,5 @@
 schema: tietai.plausibility-rules/v1
-version: '2'
+version: '3'
 rules:
   - id: reference-integrity
     kind: references
@@ -124,3 +124,17 @@ rules:
     other_codes: ['1187604002']
     source: https://github.com/TIET-AI/tietai-synthea/issues/149
     rationale: The social screening module records service in the country's own forces, which refugee status excludes.
+  - id: medication-on-the-market
+    kind: medication_availability
+    severity: error
+    source: https://www.fda.gov/drugs/drug-approvals-and-databases/drugsfda-data-files
+    rationale: A product is not ordered before its newest ingredient was first approved (medication_availability.csv).
+  - id: nsaid-contraindicated
+    kind: contraindicated_medication
+    severity: error
+    system: http://www.nlm.nih.gov/research/umls/rxnorm
+    codes: ['198014', '849574', '206905', '310965', '198405']
+    other_codes: ['88805009', '84114007', '431857002', '433146000', '46177005']
+    with_medications: ['1664463', '1431987', '241834', '855332']
+    source: https://github.com/TIET-AI/tietai-synthea/issues/149
+    rationale: Naproxen and ibuprofen are not taken with heart failure, chronic kidney disease stage 4 or 5, a calcineurin inhibitor or warfarin.

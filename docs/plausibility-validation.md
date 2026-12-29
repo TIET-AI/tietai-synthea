@@ -42,7 +42,7 @@ locale is used. `--locale es` selects it explicitly for standalone exports.
 ## Default rules and their limits
 
 The packaged [YAML table](../src/synthea/resources/validation/plausibility.yml)
-records a source, rationale and severity for each of sixteen rules.
+records a source, rationale and severity for each of eighteen rules.
 
 | Rule | Severity | What it checks |
 | --- | --- | --- |
@@ -61,6 +61,23 @@ records a source, rationale and severity for each of sixteen rules.
 | Astemizole / terfenadine withdrawn (two rules) | Error | Not ordered after withdrawal, nor active in a record that runs past it |
 | Diabetic complication diagnosis | Error | A "due to diabetes" condition needs a diabetes diagnosis in the record |
 | Refugee not in national service | Error | The two findings do not appear in the same record |
+| Medication on the market | Error | Not ordered before the date in [medication_availability.csv](../src/synthea/resources/medication_availability.csv) |
+| NSAID contraindicated | Error | No naproxen or ibuprofen during heart failure, CKD stage 4-5, or an active calcineurin inhibitor or warfarin |
+
+Market dates are the first United States approval of the newest ingredient, in any
+form. They are a floor for combinations and new dose forms, and European dates can
+differ by a few years. Products older than 1981, and those the FDA archive does not
+date reliably, have no date and are never reported.
+
+### Population shares
+
+A locale pack can add a `population_prevalence` rule naming entries of its
+[population targets](population-targets.md). The Spanish pack checks daily smoking,
+homelessness, problem drug use and social isolation. The share is taken over living
+patients at the latest visit in the dataset. It is reported, as a warning, only when it
+is outside the target's tolerance and chance would explain that less than 1% of the
+time; fewer than 30 people are not judged. A cohort of 100 therefore detects gross
+errors only: one homeless patient in it proves nothing.
 
 Chronology preserves partial-date precision and compares timezone-qualified
 timestamps in UTC. Only definite ordering contradictions fail. This synthetic

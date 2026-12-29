@@ -53,10 +53,10 @@ def _education(person: 'Person', pack, rand: random.Random) -> Optional[str]:
 
 
 def assign_background(person: 'Person', pack) -> None:
-    """Draw education, refugee background and exposure to partner abuse."""
+    """Draw every background fact the modules read, once."""
     rand = random.Random(derive_seed(person.seed, 0, 'social'))
-    education, refugee, abuse = (random.Random(rand.getrandbits(64))
-                                 for _ in range(3))
+    education, refugee, abuse, criminal, opioid, contact = (
+        random.Random(rand.getrandbits(64)) for _ in range(6))
 
     level = _education(person, pack, education)
     if level is not None:
@@ -72,3 +72,19 @@ def assign_background(person: 'Person', pack) -> None:
             if person.attributes.get('gender') == 'M'
             else calibration(person, 'social.partner_abuse_women', 0.473))
     person.attributes['partner_abuse_exposed'] = abuse.random() < rate
+
+    person.attributes['criminal_background'] = (
+        criminal.random() < calibration(person, 'social.criminal_record', 0.011))
+
+    # Whether prescribed opioids can turn into misuse and addiction.
+    person.attributes['opioid_misuse_susceptible'] = (
+        opioid.random() < calibration(person, 'social.opioid_misuse_susceptible', 1.0))
+
+    # How often they see people, by whether they turn out to be married. One
+    # draw for both, so the same people are the isolated ones either way.
+    draw = contact.random()
+    for status, isolated in (('married', 0.065), ('unmarried', 0.165)):
+        rate = calibration(person, f'social.isolation_{status}', isolated)
+        person.attributes[f'social_contact_{status}'] = (
+            'isolated' if draw < rate else 'limited' if draw < 2 * rate
+            else 'regular' if draw < rate + 0.5 else 'frequent')

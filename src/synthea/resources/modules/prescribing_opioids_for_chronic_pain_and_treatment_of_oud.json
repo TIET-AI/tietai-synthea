@@ -1584,14 +1584,27 @@
         "high": 60,
         "unit": "days"
       },
-      "distributed_transition": [
+      "complex_transition": [
         {
-          "transition": "Start_Treatment_Opioid_Use_Disorder",
-          "distribution": 0.1
+          "condition": {
+            "condition_type": "Attribute",
+            "attribute": "opioid_misuse_susceptible",
+            "operator": "==",
+            "value": true
+          },
+          "distributions": [
+            {
+              "transition": "Start_Treatment_Opioid_Use_Disorder",
+              "distribution": 0.1
+            },
+            {
+              "transition": "Chronic_Pain_Population",
+              "distribution": 0.9
+            }
+          ]
         },
         {
-          "transition": "Chronic_Pain_Population",
-          "distribution": 0.9
+          "transition": "Chronic_Pain_Population"
         }
       ]
     },

@@ -13,6 +13,7 @@ import yaml
 
 from synthea.export.terminology import system_uri
 from synthea.helpers.resources import resource_path
+from synthea.world.health_record import Code
 
 
 class TargetError(ValueError):
@@ -67,8 +68,16 @@ def load_reference(path):
                 required.add("quantile")
                 allowed.add("quantile")
             elif metric == "observation_fraction":
-                required.add("threshold")
-                allowed.add("threshold")
+                # A share of numeric readings, or of coded answers.
+                if "value_codes" in target:
+                    required, allowed = {"selector", "window_days"}, {"selector", "window_days"}
+                else:
+                    required.add("threshold")
+                    allowed.add("threshold")
+        if "value_codes" in target and (
+                metric != "observation_fraction"
+                or target.get("measurement_basis", "recorded") == "simulated"):
+            raise TargetError("value_codes requires a recorded observation_fraction")
         options = {"selector", "window_days", "observation_unit", "quantile", "threshold"}
         if target.get("measurement_basis", "recorded") == "simulated":
             if not metric.startswith("observation_") or not target.get("vital_sign"):
@@ -159,6 +168,15 @@ def measure(person, end, target):
             for e in entries
         )
         return {"value": int(value)}
+    if "value_codes" in target:
+        answers = [
+            (o.time, o.value) for o in person.record.observations
+            if lower <= o.time <= end and matches(o.codes, selector) and isinstance(o.value, Code)
+        ]
+        if not answers:
+            return {"value": None}
+        answer = max(answers, key=lambda item: item[0])[1]
+        return {"value": int(str(answer.code) in target["value_codes"])}
     latest = None
     if target.get("measurement_basis") == "simulated":
         reading = person.vital_signs.get(target["vital_sign"], {})

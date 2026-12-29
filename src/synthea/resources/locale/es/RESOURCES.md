@@ -294,6 +294,46 @@ and 0.011% of nationals (`calibration.social.refugee_foreign`,
 `calibration.social.refugee_native`), now drawn once per person instead of at
 every screening. With 14.93% foreign nationals that is about 0.8% of people.
 
+**Smoking**: `calibration.lifestyle.smoking_initiation = 0.44`,
+`smoking_quit_weekly = 0.0006`. EESE 2020 (INE), age 15+: 19.8% smoke daily,
+2.3% occasionally, 22.0% have stopped and 55.9% never smoked, so 44.1% ever
+did. The weekly chance, 3.1% a year, is the one that leaves about a fifth of
+adults smoking. The upstream chance, 1% a week, leaves almost none. One rate
+serves both sexes and every birth cohort; the survey gives 23.3% of men and
+16.4% of women.
+
+**Homelessness**: `homelessness_onset_low_income = 0.0007`,
+`homelessness_onset = 0.00007` a year; `homelessness_exit_temporary` and
+`_chronic = 0.025` a month. INE, Encuesta a las personas sin hogar 2022: 86.6
+per 100,000 inhabitants; 40.5% have been homeless for over three years, which a
+constant monthly chance of 2.5% reproduces (40.2%), with a mean of 40 months.
+Onset is 0.000866 / 3.33 years, about 0.00026 a year on average, keeping the
+module's ratio of ten between the 30% on low incomes and the rest.
+
+**`calibration.social.criminal_record = 0.03`**. **Assumption** built on a
+statistic: INE counts 7.5 convicted adults per 1,000 in 2024 (Estadística de
+Condenados), and entries are cancelled after 6 months to 10 years depending on
+the sentence (Código Penal, art. 136). Four years of convictions give 3%.
+
+**`calibration.social.opioid_misuse_susceptible = 0.5`** (bundled 1).
+**Assumption**: without it about 2% of adults developed opioid dependence or
+abuse (measured on 352 adults), at or above the 1.4% of people aged 15-64 with problem
+cannabis use (EDADES 2024), and Spanish high-risk opioid use is 1.1-2.1 per
+1,000 (EUDA, European Drug Report 2025). The modules have no other drug.
+
+**Social isolation** keeps the module's rates (6.5% if married, 16.5% if not).
+
+**`calibration.cardiovascular.cabg_share = 0.063`** (bundled 0.1). 2024:
+5,136 isolated bypass operations
+([SECCE registry](https://www.elsevier.es/es-revista-cirugia-cardiovascular-358-articulo-cirugia-cardiovascular-espana-el-ano-S1134009626000410))
+and 76,689 percutaneous interventions
+([ACI-SEC registry](https://www.revespcardiol.org/en-spanish-cardiac-catheterization-coronary-intervention-articulo-S1885585725002397)):
+5,136 / 81,825 = 6.3%.
+
+`calibration.cardiovascular.stable_revascularisation = 0.25`, the share of
+persisting stable angina that is revascularised at all, is a bundled
+**assumption**, not a statistic.
+
 **`calibration.reproduction.exposure = 0.22`** (bundled US value 0.3).
 
 **Target.** INE does not publish completed cohort fertility ("descendencia

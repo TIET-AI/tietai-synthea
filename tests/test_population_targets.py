@@ -87,7 +87,7 @@ def condition(p, start, stop=None, system="SNOMED-CT"):
     return c
 
 
-@pytest.mark.parametrize("code,count", [("us", 12), ("es", 6)])
+@pytest.mark.parametrize("code,count", [("us", 12), ("es", 10)])
 def test_bundled_targets_validate_with_provenance(code, count):
     pack = locale.get(code)
     document, digest = load_reference(pack.data_path(pack.targets_file))
